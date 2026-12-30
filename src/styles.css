@@ -849,6 +849,25 @@ h2 {
   margin-top: 15px;
   font-size: 8px !important;
 }
+.footer-contact {
+  scroll-margin-top: 30px;
+}
+.footer-contact address {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1.8;
+  color: #7e8776;
+  margin: 16px 0;
+}
+.footer-contact address svg {
+  margin-top: 3px;
+}
+.footer-contact address a:hover {
+  text-decoration: underline;
+}
 .footer-bottom {
   border-top: 1px solid #e4e6da;
   display: flex;
@@ -1708,6 +1727,11 @@ textarea {
     grid-template-columns: 1fr 1fr;
     align-items: start;
     gap: 8px;
+  }
+  .footer-contact address {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 10px 0;
   }
   .footer-main > div:last-child h4 {
     margin: 0;

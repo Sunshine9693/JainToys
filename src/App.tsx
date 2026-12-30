@@ -22,6 +22,7 @@ import {
   Pencil,
   Trash2,
   Mail,
+  MapPin,
   SlidersHorizontal,
 } from "lucide-react";
 import {
@@ -637,9 +638,11 @@ export default function App() {
               </select>
             </div>
           </div>
-          {!configured && (
+          {(!configured ||
+            products.some((product) => product.badge === "SAMPLE")) && (
             <p className="catalog-notice">
-              A peek at our happy little collection · Sample products
+              A peek at our happy little collection · Listings marked SAMPLE are
+              for preview only
             </p>
           )}
           <div className="product-grid">
@@ -838,19 +841,30 @@ export default function App() {
             <button onClick={() => open(user ? "account" : "auth")}>
               My account
             </button>
-            <a
-              href={whatsappLink("Hello JainToys! I need some help.")}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Contact us
-            </a>
+            <a href="#contact">Contact us</a>
           </div>
-          <div className="footer-contact">
+          <div className="footer-contact" id="contact">
             <h4>A friendly hello</h4>
             <a href="tel:+917488301557">
               +91 74883 01557 <ArrowUpRight size={14} />
             </a>
+            <a href="mailto:jaintoysswale@gmail.com">
+              <Mail size={14} /> jaintoysswale@gmail.com
+            </a>
+            <address>
+              <MapPin size={15} aria-hidden="true" />
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Opp.+Churi+Market%2C+Kadam+Kuan%2C+near+Shivalaya+Mandir%2C+Patna%2C+Bihar"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Opp. Churi Market, Kadam Kuan,
+                <br />
+                near Shivalaya Mandir,
+                <br />
+                Patna–3, Bihar
+              </a>
+            </address>
             <p>
               Orders & payment coordinated
               <br />

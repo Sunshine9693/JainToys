@@ -2,6 +2,21 @@
 
 A responsive toy shop inspired by the supplied reference. Built with React, TypeScript, Vite, Firebase Authentication and Cloud Firestore.
 
+## Production
+
+- Website: https://jaintoys-sunshine9693.web.app
+- Firebase project: `jaintoys-sunshine9693`, owned through the signed-in `sanathesunshine9693@gmail.com` account.
+- Admin login: `jaintoysswale@gmail.com`. This account has the admin custom claim. Use **My account → Forgot password** to choose your password, then sign in and verify the email using **Resend verification email**. Admin product management requires verified email.
+- Contact: `jaintoysswale@gmail.com`, WhatsApp +91 7488301557.
+- Address: Opp. Churi Market, Kadam Kuan, near Shivalaya Mandir, Patna–3, Bihar.
+- Firestore: default database in `asia-south1`, Standard edition with free tier, deletion protection enabled.
+
+The committed `.env.production` contains public Firebase web app identifiers only, enabling reproducible production builds. `.env.local`, OAuth tokens and service-account credentials are not committed. Google Analytics and paid Identity Platform upgrades are not enabled.
+
+Six **SAMPLE** listings are included with zero stock for a populated preview. Replace them with real photos, descriptions, prices and stock in the admin portal before taking orders. Editing the badge removes the SAMPLE label.
+
+Live Firestore checks passed: public catalog read; denied anonymous writes; denied unverified administrator writes; denied verified customer writes; allowed verified administrator create/delete; rejected invalid product data. Temporary validation accounts and documents were removed. Real inbox delivery and owner password setup require the owner's participation.
+
 ## Run locally
 
 Requires Node.js 20.19+ or 22.12+.
@@ -51,7 +66,7 @@ npx firebase-tools use --add
 npx firebase-tools deploy --only firestore:rules,hosting
 ```
 
-Set Firebase environment variables before building. Hosting rewrites and security headers are included in `firebase.json`. Before launch, test registration, real verification email delivery, reset emails, admin/non-admin writes and live catalog operations with your configured Firebase project. Rules have not been exercised against a live project or emulator in this workspace.
+Production Firebase environment variables and the default project alias are configured. Hosting rewrites and security headers are included in `firebase.json`. Build with `npm run build`, then publish with `firebase deploy --only firestore:rules,hosting`. Before taking orders, verify real inbox delivery, finish the admin's password setup and replace sample listings with real inventory.
 
 ## Artwork
 
