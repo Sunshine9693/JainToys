@@ -1,0 +1,58 @@
+# JainToys
+
+A responsive toy shop inspired by the supplied reference. Built with React, TypeScript, Vite, Firebase Authentication and Cloud Firestore.
+
+## Run locally
+
+Requires Node.js 20.19+ or 22.12+.
+
+```sh
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Without Firebase configuration the shop displays a clearly labelled sample catalog. Account operations stay disabled; there are no fake accounts, local passwords or public admin bypasses. Cart and favourite product IDs are stored locally in the browser. Sample product photographs are illustrative and should be replaced with actual inventory photos before launch.
+
+## Connect Firebase
+
+1. Create a Firebase project and register a Web app in Project Settings. Copy the web config values into `.env.local` using the variable names in `.env.example`. These are Firebase client identifiers, not Admin SDK credentials. Restart the dev server after editing.
+2. Enable **Authentication → Sign-in method → Email/Password**. Configure password policy and verification/reset email templates. Add localhost and your deployment domain under Authorized domains.
+3. Create a **Cloud Firestore** database. Deploy the included rules before using the store. They allow public product reads and restrict all writes to verified administrators with the `admin: true` custom claim. All other collections are denied.
+4. Register your own account in the site, open the verification email, then click **I've verified my email** in My account.
+5. Grant your account the admin custom claim using the Firebase Admin SDK in a trusted server environment. Never ship service-account credentials or grant custom claims from frontend code. Example in a separate trusted Node environment with `firebase-admin` installed and Application Default Credentials configured:
+
+```js
+import { initializeApp, applicationDefault } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+initializeApp({ credential: applicationDefault() });
+const user = await getAuth().getUserByEmail("YOUR_ADMIN_EMAIL");
+await getAuth().setCustomUserClaims(user.uid, {
+  ...user.customClaims,
+  admin: true,
+});
+```
+
+6. Sign out and back in to refresh the token. Open **Admin portal** in the footer or **Manage products** in My account. Add real products with HTTPS image URLs, stock, description, prices, age, category and optional badge. Add, edit and confirmed delete operations sync live to the shop.
+
+Firebase Authentication manages password hashing and storage. The app never writes passwords to Firestore or browser storage. Verification emails are sent after registration. Verified email is required for the site's WhatsApp checkout and all admin writes. WhatsApp itself is an external service: its public number cannot be restricted to verified Firebase users.
+
+## Orders and payments
+
+The shopping bag sends a prepared message to **+91 7488301557**, containing product IDs, names, quantities, product total, customer identity and optional note. The user must send the message in WhatsApp. Availability, delivery charges and payment instructions are then confirmed manually by the shop. The site does not charge cards, confirm payment, reserve stock, persist orders or automatically reconcile payments. Admin updates stock after confirming an order. Purchase history is not represented as confirmed orders because WhatsApp provides no confirmation callback.
+
+## Verify and deploy
+
+```sh
+npm test
+npm run build
+npx firebase-tools login
+npx firebase-tools use --add
+npx firebase-tools deploy --only firestore:rules,hosting
+```
+
+Set Firebase environment variables before building. Hosting rewrites and security headers are included in `firebase.json`. Before launch, test registration, real verification email delivery, reset emails, admin/non-admin writes and live catalog operations with your configured Firebase project. Rules have not been exercised against a live project or emulator in this workspace.
+
+## Artwork
+
+Hero: `public/hero-toys.png`, created using the built-in image generation tool. Prompt: “Premium playful toy store hero photograph; large honey plush teddy on the right, mint/yellow trolley of colourful wooden blocks and stacking rings, aqua suitcase and coral blocks, powder-blue studio background, soft light, text-free, left-side negative space.” Category emoji are decorative. Product photographs load from Unsplash; replace them with actual product photos before selling.
