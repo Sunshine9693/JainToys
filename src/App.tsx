@@ -43,10 +43,12 @@ import {
   deleteDoc,
 } from "firebase/firestore";
 import { auth, db, configured } from "./firebase";
-import { categories, seedProducts, type Product } from "./data";
+import { seedProducts, type Product } from "./data";
+import { useSiteSettings } from "./site";
+import { ManagedImage } from "./media";
 import { orderMessage, whatsappLink } from "./order.mjs";
 
-type Panel = "auth" | "cart" | "account" | "admin" | null;
+type Panel = "auth" | "cart" | "account" | "admin" | "policies" | null;
 const money = (n: number) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -78,6 +80,30 @@ const errorText = (e: unknown) => {
 };
 
 export default function App() {
+  const { site } = useSiteSettings();
+  const categories = ["All toys", ...site.categories.map((c) => c.name)];
+  const chatLink = (message: string) =>
+    whatsappLink(message, site.whatsappNumber);
+  useEffect(() => {
+    document.title = `${site.brandName} — A little world of happy.`;
+    document.documentElement.style.setProperty(
+      "--site-background",
+      site.themeBackground,
+    );
+    document.documentElement.style.setProperty(
+      "--button-color",
+      site.themeButton,
+    );
+    document.documentElement.style.setProperty(
+      "--site-accent",
+      site.themeAccent,
+    );
+  }, [
+    site.brandName,
+    site.themeBackground,
+    site.themeButton,
+    site.themeAccent,
+  ]);
   const [products, setProducts] = useState<Product[]>(
     configured ? [] : seedProducts,
   );
@@ -106,8 +132,6 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [note, setNote] = useState("");
   const [wishlist, setWishlist] = useState(false);
-  const [editing, setEditing] = useState<Partial<Product> | null>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
@@ -223,6 +247,10 @@ export default function App() {
     setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   }
   function open(p: Panel) {
+    if (p === "admin") {
+      window.location.assign("/admin");
+      return;
+    }
     setFormError("");
     setPanel(p);
     setMobileNav(false);
@@ -310,7 +338,7 @@ export default function App() {
       return;
     }
     window.open(
-      whatsappLink(
+      chatLink(
         orderMessage(
           items,
           `${user.displayName || "Customer"} (${user.email})`,
@@ -321,62 +349,35 @@ export default function App() {
       "noopener,noreferrer",
     );
   }
-  async function saveProduct(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!db || !admin) return;
-    setBusy(true);
-    const f = new FormData(e.currentTarget);
-    const p = {
-      name: String(f.get("name")).trim(),
-      category: String(f.get("category")),
-      price: Number(f.get("price")),
-      originalPrice: Number(f.get("originalPrice")),
-      age: String(f.get("age")),
-      stock: Number(f.get("stock")),
-      image: String(f.get("image")).trim(),
-      description: String(f.get("description")).trim(),
-      color: "#e8eeea",
-      badge: String(f.get("badge")).trim(),
-    };
-    try {
-      if (p.originalPrice < p.price)
-        throw new Error("Original price must be at least the selling price.");
-      if (!/^https:\/\//.test(p.image))
-        throw new Error("Use an HTTPS image URL.");
-      await setDoc(doc(db, "products", editing?.id || crypto.randomUUID()), p);
-      setEditing(null);
-      notify("Product saved.");
-    } catch (e) {
-      setFormError(e instanceof Error ? e.message : "Unable to save product.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <>
       <div className="announcement">
-        <span>A little play. A lot of happiness.</span>
+        <span>{site.announcementLeft}</span>
         <span>
-          Thoughtful toys, delivered with love <Heart size={12} />
+          {site.announcementRight} <Heart size={12} />
         </span>
       </div>
       <header className="header">
         <a className="logo" href="#" aria-label="JainToys home">
-          jain<span>toys</span>
+          {site.brandName === "JainToys" ? (
+            <>
+              jain<span>toys</span>
+            </>
+          ) : (
+            site.brandName
+          )}
           <i />
         </a>
         <nav className={mobileNav ? "nav open" : "nav"}>
           <button className="active" onClick={() => browse()}>
             Shop all <span>⌄</span>
           </button>
-          <button onClick={() => browse("Soft toys")}>Soft toys</button>
-          <button onClick={() => browse("Learning & play")}>
-            Learning & play
-          </button>
-          <button onClick={() => browse("Gifts & bundles")}>
-            Gifting <span className="nav-new">JOY INSIDE</span>
-          </button>
+          {site.categories.slice(0, 3).map((c) => (
+            <button key={c.name} onClick={() => browse(c.name)}>
+              {c.name}
+            </button>
+          ))}
           <a href="#our-story" onClick={() => setMobileNav(false)}>
             Our little story
           </a>
@@ -442,18 +443,18 @@ export default function App() {
       )}
       <main>
         <section className="hero">
-          <img
+          <ManagedImage
             className="hero-image"
-            src="/hero-toys.png"
-            alt="A golden teddy bear beside a trolley of colourful wooden toys"
+            src={site.heroImage}
+            alt={site.heroImageAlt}
           />
           <div className="hero-copy">
             <div className="eyebrow">
-              <span /> SMALL WONDERS. BIG SMILES.
+              <span /> {site.heroEyebrow}
             </div>
             <h1>
-              A little world
-              <br /> of <em>happy.</em>
+              {site.heroTitle}
+              <br /> <em>{site.heroTitleSecond}</em>
               <svg
                 className="happy-spark"
                 viewBox="0 0 50 60"
@@ -462,132 +463,90 @@ export default function App() {
                 <path d="M8 29l16-14M23 40l22-3M3 15L7 1" />
               </svg>
             </h1>
-            <p>
-              For tiny hands, curious minds
-              <br />
-              and the biggest little imaginations.
-            </p>
-            <button className="button butter" onClick={() => browse()}>
-              Let’s play <ArrowUpRight size={19} />
+            <p className="pre-line">{site.heroDescription}</p>
+            <button
+              className="button butter"
+              onClick={() => browse(site.heroButtonCategory)}
+            >
+              {site.heroButton} <ArrowUpRight size={19} />
             </button>
             <div className="hero-note">
-              <span className="tiny-star">✦</span> A new favourite is waiting.
+              <span className="tiny-star">✦</span> {site.heroNote}
             </div>
           </div>
           <div className="hero-sticker">
             <Heart size={19} />
-            <span>
-              Made for
-              <br />
-              <strong>happy little hearts</strong>
-            </span>
+            <span className="pre-line">{site.heroSticker}</span>
           </div>
           <div className="hero-bottom">
-            <span>PLAY MORE. GROW MORE. SMILE MORE.</span>
+            <span>{site.heroBottom}</span>
             <span>
               01 <span className="hero-line" /> 01
             </span>
           </div>
         </section>
-        <section className="promise-strip">
-          <div>
-            <ShieldCheck />
-            <span>
-              Picked with care<small>For your little ones</small>
-            </span>
-          </div>
-          <div>
-            <Sparkles />
-            <span>
-              Play with purpose<small>A little learning in every toy</small>
-            </span>
-          </div>
-          <div>
-            <Gift />
-            <span>
-              Happiness, gift-wrapped
-              <small>Little gifts. Lasting memories.</small>
-            </span>
-          </div>
-          <div>
-            <MessageCircle />
-            <span>
-              Just a WhatsApp away<small>We’re happy to help</small>
-            </span>
-          </div>
-        </section>
-        <section className="category-section section-wrap">
-          <div className="section-heading">
-            <div>
-              <div className="eyebrow">FIND THEIR KIND OF FUN</div>
-              <h2>
-                Small toys. Endless possibilities
-                <span className="coral">.</span>
-              </h2>
+        {site.showPromises && (
+          <section className="promise-strip">
+            {site.promises.map((p, i) => {
+              const Icon =
+                [ShieldCheck, Sparkles, Gift, MessageCircle][i] || Gift;
+              return (
+                <div key={i}>
+                  <Icon />
+                  <span>
+                    {p.title}
+                    <small>{p.sub}</small>
+                  </span>
+                </div>
+              );
+            })}
+          </section>
+        )}
+        {site.showCategories && (
+          <section className="category-section section-wrap">
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">{site.categoryEyebrow}</div>
+                <h2>
+                  {site.categoryTitle}
+                  <span className="coral">.</span>
+                </h2>
+              </div>
+              <a className="text-link" href="#shop" onClick={() => browse()}>
+                Explore all toys <ArrowUpRight size={17} />
+              </a>
             </div>
-            <a className="text-link" href="#shop" onClick={() => browse()}>
-              Explore all toys <ArrowUpRight size={17} />
-            </a>
-          </div>
-          <div className="category-grid">
-            {[
-              {
-                name: "Soft toys",
-                sub: "Their new cuddle buddy",
-                symbol: "🧸",
-                color: "mint",
-              },
-              {
-                name: "Learning & play",
-                sub: "Big ideas start small",
-                symbol: "🧩",
-                color: "peach",
-              },
-              {
-                name: "Wooden toys",
-                sub: "Simply made for play",
-                symbol: "🌈",
-                color: "sage",
-              },
-              {
-                name: "Gifts & bundles",
-                sub: "A little box of joy",
-                symbol: "🎁",
-                color: "pink",
-              },
-              {
-                name: "Baby & toddler",
-                sub: "Firsts to fall in love with",
-                symbol: "🦕",
-                color: "blue",
-              },
-            ].map((c) => (
-              <button
-                className={`category-card ${c.color}`}
-                key={c.name}
-                onClick={() => browse(c.name)}
-              >
-                <div className="category-art">
-                  <span>{c.symbol}</span>
-                  <i className="art-spark">✦</i>
-                </div>
-                <div className="category-name">
-                  {c.name}
-                  <ArrowUpRight size={17} />
-                </div>
-                <small>{c.sub}</small>
-              </button>
-            ))}
-          </div>
-        </section>
+            <div className="category-grid">
+              {site.categories.map((c) => (
+                <button
+                  className={`category-card ${c.color}`}
+                  key={c.name}
+                  onClick={() => browse(c.name)}
+                >
+                  <div className="category-art">
+                    {c.image ? (
+                      <ManagedImage src={c.image} alt={c.name} loading="lazy" />
+                    ) : (
+                      <span>{c.symbol}</span>
+                    )}
+                    <i className="art-spark">✦</i>
+                  </div>
+                  <div className="category-name">
+                    {c.name}
+                    <ArrowUpRight size={17} />
+                  </div>
+                  <small>{c.sub}</small>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         <section className="shop section-wrap" id="shop">
           <div className="section-heading">
             <div>
-              <div className="eyebrow">TRIED, LOVED & CUDDLED</div>
+              <div className="eyebrow">{site.shopEyebrow}</div>
               <h2>
-                {wishlist
-                  ? "Your little favourites"
-                  : "Little favourites, big on joy"}
+                {wishlist ? "Your little favourites" : site.shopTitle}
                 <span className="coral">.</span>
               </h2>
             </div>
@@ -604,7 +563,7 @@ export default function App() {
           </div>
           <div className="shop-toolbar">
             <div className="filter-tabs">
-              {categories.slice(0, 5).map((c) => (
+              {categories.map((c) => (
                 <button
                   key={c}
                   className={category === c ? "selected" : ""}
@@ -654,7 +613,7 @@ export default function App() {
                     onClick={() => setSelected(p)}
                     aria-label={`View ${p.name}`}
                   >
-                    <img
+                    <ManagedImage
                       src={p.image}
                       alt={p.name}
                       loading="lazy"
@@ -752,140 +711,131 @@ export default function App() {
             </button>
           </div>
         </section>
-        <section className="story section-wrap" id="our-story">
-          <div className="story-art">
-            <span className="story-doodle">✳</span>
-            <img
-              src="/hero-toys.png"
-              alt="Toys chosen to bring little moments of happiness"
-            />
-            <div className="story-tag">a little play goes a long way ♡</div>
-          </div>
-          <div className="story-copy">
-            <div className="eyebrow">HELLO FROM JAINTOYS</div>
-            <h2>
-              Childhood is little.
-              <br />
-              The memories aren’t.
-            </h2>
-            <p>
-              We believe the best toys don’t just fill a toy box. They fill a
-              childhood with stories, discoveries and those lovely,
-              can’t-stop-giggling moments.
-            </p>
-            <p>
-              That’s why we’re building a little world of thoughtfully chosen
-              playthings, one happy heart at a time.
-            </p>
+        {site.showStory && (
+          <section className="story section-wrap" id="our-story">
+            <div className="story-art">
+              <span className="story-doodle">✳</span>
+              <ManagedImage src={site.storyImage} alt={site.storyTitle} />
+              <div className="story-tag">{site.storyTag}</div>
+            </div>
+            <div className="story-copy">
+              <div className="eyebrow">{site.storyEyebrow}</div>
+              <h2 className="pre-line">{site.storyTitle}</h2>
+              <p>{site.storyBody}</p>
+              <p>{site.storyBodySecond}</p>
+              <a
+                className="text-link"
+                href={chatLink(
+                  "Hello JainToys! I would love to know more about your toys.",
+                )}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Say hello to us <ArrowUpRight size={17} />
+              </a>
+            </div>
+          </section>
+        )}
+        {site.showWhatsApp && (
+          <section className="whatsapp-banner section-wrap">
+            <div className="whatsapp-flower">✿</div>
+            <div>
+              <div className="eyebrow">{site.contactEyebrow}</div>
+              <h2>{site.contactTitle}</h2>
+              <p>{site.contactDescription}</p>
+            </div>
             <a
-              className="text-link"
-              href={whatsappLink(
-                "Hello JainToys! I would love to know more about your toys.",
-              )}
+              className="button"
+              href={chatLink("Hello JainToys! Can you help me choose a toy?")}
               target="_blank"
               rel="noreferrer"
             >
-              Say hello to us <ArrowUpRight size={17} />
+              <MessageCircle size={18} /> Chat on WhatsApp{" "}
+              <ArrowUpRight size={17} />
             </a>
-          </div>
-        </section>
-        <section className="whatsapp-banner section-wrap">
-          <div className="whatsapp-flower">✿</div>
-          <div>
-            <div className="eyebrow">LITTLE QUESTIONS? WE’RE ALL EARS.</div>
-            <h2>Let’s find their next favourite.</h2>
-            <p>Need a gift idea or help placing an order? Just say hello.</p>
-          </div>
-          <a
-            className="button"
-            href={whatsappLink("Hello JainToys! Can you help me choose a toy?")}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <MessageCircle size={18} /> Chat on WhatsApp{" "}
-            <ArrowUpRight size={17} />
-          </a>
-        </section>
+          </section>
+        )}
       </main>
-      <footer className="footer section-wrap">
+      <footer className="footer section-wrap formal-footer">
         <div className="footer-main">
-          <div>
-            <a className="logo" href="#">
-              jain<span>toys</span>
+          <div className="footer-brand">
+            <a className="logo" href="#" aria-label={site.brandName + " home"}>
+              {site.brandName === "JainToys" ? (
+                <>
+                  jain<span>toys</span>
+                </>
+              ) : (
+                site.brandName
+              )}
               <i />
             </a>
-            <p>
-              Little things. Happy hearts.
-              <br />A whole lot of play.
-            </p>
-          </div>
-          <div>
-            <h4>Come, explore</h4>
-            <button onClick={() => browse()}>All toys</button>
-            <button onClick={() => browse("Gifts & bundles")}>
-              Gifts & bundles
-            </button>
-            <a href="#our-story">Our little story</a>
-          </div>
-          <div>
-            <h4>Here to help</h4>
+            <p className="pre-line">{site.footerTagline}</p>
             <a
-              href={whatsappLink(
-                "Hello! Please share delivery and return details.",
+              className="footer-whatsapp"
+              href={chatLink(
+                "Hello! I would like to know more about your products.",
               )}
               target="_blank"
               rel="noreferrer"
             >
-              Delivery & returns
+              <MessageCircle size={15} /> Connect on WhatsApp{" "}
+              <ArrowUpRight size={13} />
             </a>
+          </div>
+          <div>
+            <h4>Shop</h4>
+            <button onClick={() => browse()}>All products</button>
+            {site.categories.slice(0, 3).map((c) => (
+              <button key={c.name} onClick={() => browse(c.name)}>
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <div>
+            <h4>Customer Support</h4>
             <button onClick={() => open(user ? "account" : "auth")}>
               My account
             </button>
+            <button onClick={() => open("policies")}>Delivery & returns</button>
+            {site.showStory && <a href="#our-story">About us</a>}
             <a href="#contact">Contact us</a>
           </div>
           <div className="footer-contact" id="contact">
-            <h4>A friendly hello</h4>
-            <a href="tel:+917488301557">
-              +91 74883 01557 <ArrowUpRight size={14} />
+            <h4>Contact Us</h4>
+            <a href={"tel:" + site.phone.replace(/[^+0-9]/g, "")}>
+              <UserRound size={14} />
+              {site.phone}
             </a>
-            <a href="mailto:jaintoysswale@gmail.com">
-              <Mail size={14} /> jaintoysswale@gmail.com
+            <a href={"mailto:" + site.email}>
+              <Mail size={14} />
+              {site.email}
             </a>
             <address>
               <MapPin size={15} aria-hidden="true" />
               <a
-                href="https://www.google.com/maps/search/?api=1&query=Opp.+Churi+Market%2C+Kadam+Kuan%2C+near+Shivalaya+Mandir%2C+Patna%2C+Bihar"
+                className="pre-line"
+                href={
+                  "https://www.google.com/maps/search/?api=1&query=" +
+                  encodeURIComponent(site.address)
+                }
                 target="_blank"
                 rel="noreferrer"
               >
-                Opp. Churi Market, Kadam Kuan,
-                <br />
-                near Shivalaya Mandir,
-                <br />
-                Patna–3, Bihar
+                {site.address}
               </a>
             </address>
-            <p>
-              Orders & payment coordinated
-              <br />
-              personally on WhatsApp.
-            </p>
-            <button
-              className="admin-link"
-              onClick={() => open(admin ? "admin" : user ? "account" : "auth")}
-            >
-              <LayoutDashboard size={13} /> Admin portal
-            </button>
+            {site.businessHours && (
+              <p className="footer-hours">{site.businessHours}</p>
+            )}
           </div>
         </div>
         <div className="footer-bottom">
           <span>
-            © {new Date().getFullYear()} JainToys. All little joys reserved.
+            © {new Date().getFullYear()} {site.brandName}. All rights reserved.
           </span>
           <span>
-            Made with a little love <Heart size={12} />
+            <ShieldCheck size={13} /> Orders & payments coordinated on WhatsApp.
           </span>
-          <span>PLAY IS A BEAUTIFUL THING. ✳</span>
         </div>
       </footer>
       {toast && (
@@ -943,7 +893,7 @@ export default function App() {
                   className="detail-image"
                   style={{ background: selected.color }}
                 >
-                  <img
+                  <ManagedImage
                     src={selected.image}
                     alt={selected.name}
                     onError={(e) => {
@@ -980,6 +930,26 @@ export default function App() {
                   </p>
                 </div>
               </>
+            )}
+            {panel === "policies" && (
+              <div className="policy-content">
+                <div className="eyebrow">CUSTOMER SUPPORT</div>
+                <h2>Delivery & returns</h2>
+                <h3>Delivery</h3>
+                <p className="pre-line">{site.deliveryPolicy}</p>
+                <h3>Returns</h3>
+                <p className="pre-line">{site.returnPolicy}</p>
+                <a
+                  className="button"
+                  href={chatLink(
+                    "Hello! I have a question about delivery or returns.",
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MessageCircle size={16} /> Contact support
+                </a>
+              </div>
             )}
             {panel === "auth" && (
               <div className="auth-content">
@@ -1190,7 +1160,7 @@ export default function App() {
                     <div className="cart-items">
                       {items.map(({ product: p, quantity: q }) => (
                         <div className="cart-item" key={p.id}>
-                          <img src={p.image} alt={p.name} />
+                          <ManagedImage src={p.image} alt={p.name} />
                           <div>
                             <h3>{p.name}</h3>
                             <small>{p.category}</small>
@@ -1263,7 +1233,7 @@ export default function App() {
                     </button>
                     <div className="secure-note">
                       <ShieldCheck size={15} />
-                      Verified account required · +91 74883 01557
+                      Verified account required · {site.phone}
                     </div>
                   </>
                 ) : (
@@ -1284,232 +1254,6 @@ export default function App() {
                 )}
               </>
             )}
-            {panel === "admin" &&
-              (admin ? (
-                <>
-                  <div className="eyebrow">JAINTOYS ADMIN PORTAL</div>
-                  <h2>A little behind the scenes.</h2>
-                  <p>
-                    Manage your collection. Changes appear live in the shop.
-                  </p>
-                  <div className="admin-stats">
-                    <span>
-                      <strong>{products.length}</strong> products
-                    </span>
-                    <span>
-                      <strong>
-                        {products.reduce((s, p) => s + p.stock, 0)}
-                      </strong>{" "}
-                      toys in stock
-                    </span>
-                    <button
-                      className="button"
-                      onClick={() => {
-                        setEditing({
-                          category: "Soft toys",
-                          age: "0+ years",
-                          stock: 1,
-                        });
-                        setFormError("");
-                      }}
-                    >
-                      <Plus size={17} /> Add product
-                    </button>
-                  </div>
-                  {editing !== null ? (
-                    <form className="product-form" onSubmit={saveProduct}>
-                      <h3>
-                        {editing.id ? "Edit product" : "A new little joy"}
-                      </h3>
-                      <div className="form-grid">
-                        <label>
-                          Product name
-                          <input
-                            name="name"
-                            defaultValue={editing.name}
-                            required
-                            maxLength={100}
-                          />
-                        </label>
-                        <label>
-                          Category
-                          <select
-                            name="category"
-                            defaultValue={editing.category}
-                          >
-                            {categories.slice(1).map((c) => (
-                              <option key={c}>{c}</option>
-                            ))}
-                          </select>
-                        </label>
-                        <label>
-                          Selling price (₹)
-                          <input
-                            type="number"
-                            name="price"
-                            min="1"
-                            step="1"
-                            defaultValue={editing.price}
-                            required
-                          />
-                        </label>
-                        <label>
-                          Original price (₹)
-                          <input
-                            type="number"
-                            name="originalPrice"
-                            min="1"
-                            step="1"
-                            defaultValue={editing.originalPrice}
-                            required
-                          />
-                        </label>
-                        <label>
-                          Stock
-                          <input
-                            type="number"
-                            name="stock"
-                            min="0"
-                            step="1"
-                            defaultValue={editing.stock}
-                            required
-                          />
-                        </label>
-                        <label>
-                          Age group
-                          <select name="age" defaultValue={editing.age}>
-                            {[
-                              "0+ years",
-                              "1–3 years",
-                              "3–5 years",
-                              "5+ years",
-                            ].map((a) => (
-                              <option key={a}>{a}</option>
-                            ))}
-                          </select>
-                        </label>
-                      </div>
-                      <label>
-                        Image URL (HTTPS)
-                        <input
-                          type="url"
-                          name="image"
-                          defaultValue={editing.image}
-                          required
-                          placeholder="https://…"
-                        />
-                      </label>
-                      <label>
-                        Badge (optional)
-                        <input
-                          name="badge"
-                          maxLength={30}
-                          defaultValue={editing.badge}
-                        />
-                      </label>
-                      <label>
-                        Description
-                        <textarea
-                          name="description"
-                          maxLength={2000}
-                          defaultValue={editing.description}
-                          required
-                        />
-                      </label>
-                      {formError && <p className="form-error">{formError}</p>}
-                      <div className="form-actions">
-                        <button className="button" disabled={busy}>
-                          {busy ? "Saving…" : "Save product"}
-                          <Check size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          className="outline-button"
-                          onClick={() => setEditing(null)}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <div className="admin-products">
-                      {products.map((p) => (
-                        <div className="admin-product" key={p.id}>
-                          <img src={p.image} alt="" />
-                          <div>
-                            <strong>{p.name}</strong>
-                            <small>
-                              {p.category} · {money(p.price)} · {p.stock} in
-                              stock
-                            </small>
-                          </div>
-                          <button
-                            className="icon-button"
-                            aria-label={`Edit ${p.name}`}
-                            onClick={() => {
-                              setEditing(p);
-                              setFormError("");
-                            }}
-                          >
-                            <Pencil size={17} />
-                          </button>
-                          <button
-                            className="icon-button"
-                            aria-label={`Delete ${p.name}`}
-                            onClick={() => setDeleteId(p.id)}
-                          >
-                            <Trash2 size={17} />
-                          </button>
-                        </div>
-                      ))}
-                      {!products.length && (
-                        <p>Add your first toy to bring the shop to life.</p>
-                      )}
-                    </div>
-                  )}
-                  {deleteId && (
-                    <div className="delete-confirm" role="alert">
-                      <p>Delete this product permanently from the catalog?</p>
-                      <button
-                        className="button danger"
-                        disabled={busy}
-                        onClick={async () => {
-                          if (!db) return;
-                          setBusy(true);
-                          try {
-                            await deleteDoc(doc(db, "products", deleteId));
-                            setDeleteId(null);
-                            notify("Product deleted.");
-                          } catch {
-                            notify(
-                              "Could not delete product. Please try again.",
-                            );
-                          } finally {
-                            setBusy(false);
-                          }
-                        }}
-                      >
-                        Delete product
-                      </button>
-                      <button
-                        className="outline-button"
-                        onClick={() => setDeleteId(null)}
-                      >
-                        Keep it
-                      </button>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="empty-state">
-                  <ShieldCheck />
-                  <h2>Admin access required.</h2>
-                  <p>
-                    Sign in with a verified account that has the admin custom
-                    claim.
-                  </p>
-                </div>
-              ))}
           </section>
         </div>
       )}

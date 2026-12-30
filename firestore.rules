@@ -2,23 +2,75 @@ rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
   function admin() { return request.auth != null && request.auth.token.email_verified == true && request.auth.token.admin == true; }
+  function copy(p, key, max) { return p[key] is string && p[key].size() <= max; }
+  function image(value) { return value is string && value.size() <= 2048 && value.matches('(https://.*|media:[a-zA-Z0-9-]+|/hero-toys[.]png)'); }
   function validProduct(p) {
    return p.keys().hasAll(['name','category','price','originalPrice','age','image','color','badge','description','stock'])
     && p.keys().hasOnly(['name','category','price','originalPrice','age','image','color','badge','description','stock'])
-    && p.name is string && p.name.size() > 0 && p.name.size() <= 100
-    && p.category in ['Soft toys','Learning & play','Wooden toys','Gifts & bundles','Baby & toddler']
+    && copy(p,'name',100) && p.name.size() > 0
+    && copy(p,'category',60) && p.category.size() > 0
     && p.age in ['0+ years','1–3 years','3–5 years','5+ years']
     && p.price is int && p.price > 0 && p.price <= 10000000
     && p.originalPrice is int && p.originalPrice >= p.price && p.originalPrice <= 10000000
     && p.stock is int && p.stock >= 0 && p.stock <= 1000000
-    && p.image is string && p.image.size() <= 2048 && p.image.matches('https://.*')
-    && p.color is string && p.color.size() <= 30
-    && p.badge is string && p.badge.size() <= 30
-    && p.description is string && p.description.size() > 0 && p.description.size() <= 2000;
+    && image(p.image) && copy(p,'color',30) && copy(p,'badge',30)
+    && copy(p,'description',2000) && p.description.size() > 0;
   }
+  function validCategory(c) {
+   return c is map && c.name is string && c.name.size()>0 && c.name.size()<=60 && c.name!='All toys' && c.sub is string && c.symbol is string
+    && c.color in ['mint','peach','sage','pink','blue'] && (c.image == '' || image(c.image));
+  }
+  function categoryAt(list,index) { return list.size()<=index || validCategory(list[index]); }
+  function validPromise(p) { return p is map && p.title is string && p.sub is string; }
+  function siteKeys() { return ['brandName','announcementLeft','announcementRight','heroEyebrow','heroTitle','heroTitleSecond','heroDescription','heroImage','heroImageAlt','heroButton','heroButtonCategory','heroNote','heroSticker','heroBottom','categoryEyebrow','categoryTitle','shopEyebrow','shopTitle','storyEyebrow','storyTitle','storyBody','storyBodySecond','storyImage','storyTag','contactEyebrow','contactTitle','contactDescription','email','phone','whatsappNumber','address','businessHours','footerTagline','deliveryPolicy','returnPolicy','showCategories','showStory','showWhatsApp','showPromises','themeAccent','themeButton','themeBackground','promises','categories','revision','updatedAt']; }
+  function validSite(p) {
+   let keys = siteKeys();
+   return p.keys().hasAll(keys) && p.keys().hasOnly(keys)
+    && p.brandName is string && p.brandName.size()>0 && p.brandName.size()<=100
+    && image(p.heroImage) && image(p.storyImage)
+    && p.heroTitle is string && p.heroTitle.size()>0 && p.heroTitle.size()<=90
+    && p.heroTitleSecond is string && p.heroTitleSecond.size()>0 && p.heroTitleSecond.size()<=90
+    && p.heroDescription is string && p.heroEyebrow is string && p.heroImageAlt is string && p.heroButton is string && p.heroButtonCategory is string && p.heroNote is string && p.heroSticker is string && p.heroBottom is string
+    && p.announcementLeft is string && p.announcementRight is string && p.categoryEyebrow is string && p.categoryTitle is string && p.shopEyebrow is string && p.shopTitle is string
+    && p.storyEyebrow is string && p.storyTitle is string && p.storyBody is string && p.storyBodySecond is string && p.storyTag is string
+    && p.contactEyebrow is string && p.contactTitle is string && p.contactDescription is string
+    && p.email is string && p.email.size()<=254 && p.phone is string && p.phone.size()<=50
+    && p.whatsappNumber is string && p.whatsappNumber.matches('[0-9]{8,15}') && p.address is string && p.address.size()>0
+    && p.businessHours is string && p.footerTagline is string && p.deliveryPolicy is string && p.returnPolicy is string
+    && p.showCategories is bool && p.showStory is bool && p.showWhatsApp is bool && p.showPromises is bool
+    && p.themeAccent is string && p.themeAccent.matches('#[a-fA-F0-9]{6}') && p.themeButton is string && p.themeButton.matches('#[a-fA-F0-9]{6}') && p.themeBackground is string && p.themeBackground.matches('#[a-fA-F0-9]{6}')
+    && p.promises is list && p.promises.size()==4
+    && p.categories is list && p.categories.size()>0 && p.categories.size()<=12
+    && p.revision is int && p.revision>=0 && p.updatedAt is string;
+  }
+  function validMeta(p) { return copy(p,'fileName',120) && copy(p,'createdAt',40); }
   match /products/{product} {
    allow read: if true;
    allow create, update: if admin() && validProduct(request.resource.data);
+   allow delete: if admin();
+  }
+  match /site/config {
+   allow read: if true;
+   allow create: if admin() && validSite(request.resource.data) && request.resource.data.revision==1;
+   allow update: if admin() && validSite(request.resource.data) && request.resource.data.revision==resource.data.revision+1;
+   allow delete: if false;
+  }
+  match /siteHistory/{version} {
+   allow read: if admin();
+   allow create: if admin() && request.resource.data.keys().hasAll(['settings','savedAt']) && request.resource.data.keys().hasOnly(['settings','savedAt']) && copy(request.resource.data,'savedAt',40) && validSite(request.resource.data.settings);
+   allow update,delete: if false;
+  }
+  match /media/{imageId} {
+   allow get: if true;
+   allow list: if admin();
+   allow create: if admin() && request.resource.data.keys().hasAll(['data','fileName','createdAt']) && request.resource.data.keys().hasOnly(['data','fileName','createdAt']) && validMeta(request.resource.data) && request.resource.data.data is string && request.resource.data.data.size()<=600000 && request.resource.data.data.matches('data:image/(webp|jpeg|png);base64,.*');
+   allow update: if false;
+   allow delete: if admin();
+  }
+  match /mediaIndex/{imageId} {
+   allow read: if admin();
+   allow create: if admin() && request.resource.data.keys().hasAll(['fileName','createdAt']) && request.resource.data.keys().hasOnly(['fileName','createdAt']) && validMeta(request.resource.data);
+   allow update: if false;
    allow delete: if admin();
   }
   match /{document=**} { allow read, write: if false; }

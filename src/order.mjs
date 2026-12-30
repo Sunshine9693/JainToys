@@ -10,6 +10,6 @@ export function orderMessage(items, customer, note = "") {
   );
   return `Hello JainToys! I would like to order:\n\n${lines.join("\n")}\n\nProduct total: ₹${total}\nCustomer: ${customer}\n${note ? `Note: ${note}\n` : ""}\nPlease confirm availability, delivery charges and payment details on WhatsApp. I understand this is an order request and payment is not yet confirmed.`;
 }
-export function whatsappLink(message) {
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+export function whatsappLink(message, number = WHATSAPP_NUMBER) {
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }

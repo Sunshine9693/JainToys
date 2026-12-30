@@ -5,4 +5,4 @@ export function orderMessage(
   customer: string,
   note?: string,
 ): string;
-export function whatsappLink(message: string): string;
+export function whatsappLink(message: string, number?: string): string;

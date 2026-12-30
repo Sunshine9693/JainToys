@@ -5,6 +5,7 @@ A responsive toy shop inspired by the supplied reference. Built with React, Type
 ## Production
 
 - Website: https://jaintoys-sunshine9693.web.app
+- Admin dashboard: https://jaintoys-sunshine9693.web.app/admin (no public footer link).
 - Firebase project: `jaintoys-sunshine9693`, owned through the signed-in `sanathesunshine9693@gmail.com` account.
 - Admin login: `jaintoysswale@gmail.com`. This account has the admin custom claim. Use **My account → Forgot password** to choose your password, then sign in and verify the email using **Resend verification email**. Admin product management requires verified email.
 - Contact: `jaintoysswale@gmail.com`, WhatsApp +91 7488301557.
@@ -16,6 +17,14 @@ The committed `.env.production` contains public Firebase web app identifiers onl
 Six **SAMPLE** listings are included with zero stock for a populated preview. Replace them with real photos, descriptions, prices and stock in the admin portal before taking orders. Editing the badge removes the SAMPLE label.
 
 Live Firestore checks passed: public catalog read; denied anonymous writes; denied unverified administrator writes; denied verified customer writes; allowed verified administrator create/delete; rejected invalid product data. Temporary validation accounts and documents were removed. Real inbox delivery and owner password setup require the owner's participation.
+
+## Website management
+
+Sign in at `/admin` with your verified administrator account. The dashboard manages products and stock; hero images and text; announcements; category cards and ordering; story content; contact details, map address and policies; section visibility; and website colours. The public footer has formal Shop, Customer Support and Contact Us columns and does not expose an admin link.
+
+Website changes are edited as a draft and published with **Save & publish**. **Discard draft** reloads the current published version. Concurrent updates are detected by revision in a Firestore transaction. The latest 12 previous settings versions are available under Publish history; restoring creates a draft for review. Product changes take effect immediately and are separate from website history. Orders and payments remain manually coordinated on WhatsApp.
+
+Upload JPG, PNG or WebP files (up to 15 MB) through any image picker or the image library. The browser resizes them to at most 1600 pixels and optimises them to WebP. Assets are stored as bounded image documents in Firestore, with lightweight library metadata in `mediaIndex`; this implementation does not require enabling a paid Cloud Storage bucket. Public settings reference immutable assets with `media:ID`. Images used by current products, settings, drafts or recent history cannot be deleted through the dashboard. Public visitors can read published settings and individual images; only verified administrators can write content or read the image library and version history. No customer credentials are stored in those documents.
 
 ## Run locally
 
