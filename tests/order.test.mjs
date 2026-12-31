@@ -23,3 +23,51 @@ test("WhatsApp uses requested Indian number and safely encodes the message", () 
   assert.equal(link.pathname, "/917488301557");
   assert.equal(link.searchParams.get("text"), text);
 });
+test("saved profile contact and complete delivery details reach the WhatsApp draft", () => {
+  const text = orderMessage(
+    [{ product: { id: "blocks", name: "Blocks", price: 649 }, quantity: 2 }],
+    {
+      name: " Asha ",
+      email: "asha@example.com",
+      phone: "+91 90000 00000",
+      address: "Flat 2, Main Road\nNear temple",
+      city: "Patna",
+      postalCode: "800003",
+    },
+    "Please gift wrap",
+    "JainToyss",
+  );
+  const decoded = new URL(whatsappLink(text)).searchParams.get("text");
+  for (const line of [
+    "Customer: Asha",
+    "Email: asha@example.com",
+    "Phone: +91 90000 00000",
+    "Delivery address: Flat 2, Main Road\nNear temple",
+    "City: Patna",
+    "PIN code: 800003",
+    "Note: Please gift wrap",
+    "Product total: ₹1298",
+  ]) {
+    assert.ok(decoded.includes(line), line);
+  }
+});
+test("profiles without saved delivery details do not produce empty or undefined fields", () => {
+  const text = orderMessage([], {
+    name: "Customer",
+    email: null,
+    phone: " ",
+    address: "",
+    city: "",
+  });
+  assert.ok(text.includes("Customer: Customer"));
+  for (const emptyField of [
+    "Phone:",
+    "Delivery address:",
+    "City:",
+    "PIN code:",
+    "Email:",
+    "undefined",
+    "null",
+  ])
+    assert.ok(!text.includes(emptyField));
+});

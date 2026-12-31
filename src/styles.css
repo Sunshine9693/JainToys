@@ -2086,3 +2086,39 @@ body {
   cursor: wait;
   opacity: 0.5;
 }
+.order-profile {
+  background: #f5f6ef;
+  border: 1px solid #e2e7d9;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+.order-profile-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.order-profile-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  text-decoration: underline;
+}
+.order-profile p {
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 10px 0;
+}
+.order-profile small {
+  display: block;
+  font-size: 10px;
+  line-height: 1.7;
+  color: #68795e;
+}
+.order-delivery-address {
+  white-space: pre-line;
+}

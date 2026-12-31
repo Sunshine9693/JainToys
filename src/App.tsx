@@ -47,6 +47,7 @@ import { useSiteSettings } from "./site";
 import { ManagedImage } from "./media";
 import BrandMark from "./BrandMark";
 import { orderMessage, whatsappLink } from "./order.mjs";
+import type { ProfileForm } from "./profile-validation.mjs";
 import { requestVerification, lastVerificationRequest } from "./auth-emails";
 import {
   finishRegistration,
@@ -120,7 +121,10 @@ export default function App() {
   const [age, setAge] = useState("All ages");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("featured");
-  const [panel, setPanel] = useState<Panel>(() => { const search=new URLSearchParams(window.location.search); return search.has("register")?"auth":search.has("bag")?"cart":null; });
+  const [panel, setPanel] = useState<Panel>(() => {
+    const search = new URLSearchParams(window.location.search);
+    return search.has("register") ? "auth" : search.has("bag") ? "cart" : null;
+  });
   const [selected, setSelected] = useState<Product | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
@@ -131,9 +135,18 @@ export default function App() {
     read("jaintoys-saved", []),
   );
   const [user, setUser] = useState<User | null>(null);
+  const [orderProfile, setOrderProfile] = useState<{
+    uid: string;
+    details: Omit<ProfileForm, "displayName">;
+    error: boolean;
+  } | null>(null);
+  const [profileRetry, setProfileRetry] = useState(0);
+  const savedDelivery = orderProfile?.uid === user?.uid ? orderProfile : null;
   const [admin, setAdmin] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register" | "reset">(
-    new URLSearchParams(window.location.search).has("register") ? "register" : "login",
+    new URLSearchParams(window.location.search).has("register")
+      ? "register"
+      : "login",
   );
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
@@ -142,7 +155,9 @@ export default function App() {
   const [verificationCooldown, setVerificationCooldown] = useState(0);
   const [toast, setToast] = useState("");
   const [note, setNote] = useState("");
-  const [wishlist, setWishlist] = useState(() => new URLSearchParams(window.location.search).has("saved"));
+  const [wishlist, setWishlist] = useState(() =>
+    new URLSearchParams(window.location.search).has("saved"),
+  );
   const closeButton = useRef<HTMLButtonElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
@@ -186,6 +201,35 @@ export default function App() {
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
   }, [user?.uid, user?.emailVerified, verificationStatus, verificationFailure]);
+  useEffect(() => {
+    setOrderProfile(null);
+    if (!user || !db) return;
+    const uid = user.uid;
+    return onSnapshot(
+      doc(db, "profiles", uid),
+      (snapshot) => {
+        const value = snapshot.data() || {};
+        const text = (key: string) =>
+          typeof value[key] === "string" ? value[key].trim() : "";
+        setOrderProfile({
+          uid,
+          details: {
+            phone: text("phone"),
+            address: text("address"),
+            city: text("city"),
+            postalCode: text("postalCode"),
+          },
+          error: false,
+        });
+      },
+      () =>
+        setOrderProfile({
+          uid,
+          details: { phone: "", address: "", city: "", postalCode: "" },
+          error: true,
+        }),
+    );
+  }, [user?.uid, profileRetry]);
   useEffect(() => {
     if (!db) return;
     return onSnapshot(
@@ -385,6 +429,12 @@ export default function App() {
       return;
     }
     if (!items.length) return;
+    if (!savedDelivery || savedDelivery.error) {
+      notify(
+        "Your saved details could not be loaded yet. Please retry before continuing.",
+      );
+      return;
+    }
     if (items.some((i) => i.quantity > i.product.stock)) {
       notify("A quantity exceeds available stock. Please update your bag.");
       return;
@@ -393,7 +443,11 @@ export default function App() {
       chatLink(
         orderMessage(
           items,
-          `${user.displayName || "Customer"} (${user.email})`,
+          {
+            name: user.displayName || "Customer",
+            email: user.email,
+            ...savedDelivery.details,
+          },
           note,
           site.brandName,
         ),
@@ -412,7 +466,7 @@ export default function App() {
         </span>
       </div>
       <header className="header">
-        <BrandMark name={site.brandName} href="#"/>
+        <BrandMark name={site.brandName} href="#" />
         <nav className={mobileNav ? "nav open" : "nav"}>
           <button className="active" onClick={() => browse()}>
             Shop all <span>⌄</span>
@@ -790,7 +844,9 @@ export default function App() {
             </div>
             <a
               className="button"
-              href={chatLink(`Hello ${site.brandName}! Can you help me choose a toy?`)}
+              href={chatLink(
+                `Hello ${site.brandName}! Can you help me choose a toy?`,
+              )}
               target="_blank"
               rel="noreferrer"
             >
@@ -803,7 +859,7 @@ export default function App() {
       <footer className="footer section-wrap formal-footer">
         <div className="footer-main">
           <div className="footer-brand">
-            <BrandMark name={site.brandName} href="#"/>
+            <BrandMark name={site.brandName} href="#" />
             <p className="pre-line">{site.footerTagline}</p>
             <a
               className="footer-whatsapp"
@@ -1123,9 +1179,9 @@ export default function App() {
                       </p>
                     )}
                     <p className="verification-help">
-                      Search your mailbox for “{site.brandName}” or “Verify your email”.
-                      If you find the message in Spam, mark it as not spam
-                      before opening the verification link. Your account is
+                      Search your mailbox for “{site.brandName}” or “Verify your
+                      email”. If you find the message in Spam, mark it as not
+                      spam before opening the verification link. Your account is
                       already created; you do not need to register again.
                     </p>
                     <button
@@ -1172,7 +1228,9 @@ export default function App() {
                     </button>
                   </>
                 )}
-                <a className="button full" href="/account"><UserRound size={16}/> Manage my profile</a>
+                <a className="button full" href="/account">
+                  <UserRound size={16} /> Manage my profile
+                </a>
                 {admin && (
                   <button
                     className="outline-button full"
@@ -1252,6 +1310,69 @@ export default function App() {
                         </div>
                       ))}
                     </div>
+                    {user && (
+                      <section
+                        className="order-profile"
+                        aria-label="Order contact and delivery details"
+                      >
+                        <div className="order-profile-heading">
+                          <strong>Order details</strong>
+                          <a href="/account">
+                            Edit profile <ArrowUpRight size={13} />
+                          </a>
+                        </div>
+                        {!savedDelivery ? (
+                          <p role="status">Loading your saved details…</p>
+                        ) : savedDelivery.error ? (
+                          <>
+                            <p role="alert">
+                              Could not load your saved details. Please retry
+                              before continuing.
+                            </p>
+                            <button
+                              className="text-link"
+                              onClick={() =>
+                                setProfileRetry((value) => value + 1)
+                              }
+                            >
+                              Retry loading details
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <p>
+                              <strong>{user.displayName || "Customer"}</strong>
+                              <br />
+                              {user.email}
+                            </p>
+                            {savedDelivery.details.phone && (
+                              <p>Phone: {savedDelivery.details.phone}</p>
+                            )}
+                            {[
+                              savedDelivery.details.address,
+                              savedDelivery.details.city,
+                              savedDelivery.details.postalCode,
+                            ].some(Boolean) && (
+                              <p className="order-delivery-address">
+                                {[
+                                  savedDelivery.details.address,
+                                  savedDelivery.details.city,
+                                  savedDelivery.details.postalCode,
+                                ]
+                                  .filter(Boolean)
+                                  .join("\n")}
+                              </p>
+                            )}
+                            <small>
+                              {savedDelivery.details.phone &&
+                              savedDelivery.details.address
+                                ? "These saved details will be included in your WhatsApp order message."
+                                : "Add a phone number and delivery address in your profile to include them automatically on WhatsApp."}
+                            </small>
+                          </>
+                        )}
+                      </section>
+                    )}
                     <label>
                       A little note (optional)
                       <textarea
@@ -1273,6 +1394,9 @@ export default function App() {
                     <button
                       className="button full whatsapp-checkout"
                       onClick={checkout}
+                      disabled={
+                        !!user && (!savedDelivery || savedDelivery.error)
+                      }
                     >
                       <MessageCircle size={18} />
                       Continue on WhatsApp <ArrowUpRight size={17} />

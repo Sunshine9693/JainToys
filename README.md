@@ -34,7 +34,7 @@ Upload JPG, PNG or WebP files (up to 15 MB) through any image picker or the imag
 
 ## Customer profiles
 
-The account page at `/account` (also `/profile`) supports sign-in, password-reset requests, verification resend and refresh, editable full name, phone, delivery address, city and PIN. Names are managed in Firebase Authentication; delivery details are stored in `profiles/{uid}` with owner-only get/write access and no collection listing. Profile fields cannot grant administrator access. Passwords remain managed by Firebase Authentication and are never stored in profile documents. Saved delivery details do not place an order; checkout and payment remain coordinated on WhatsApp.
+The account page at `/account` (also `/profile`) supports sign-in, password-reset requests, verification resend and refresh, editable full name, phone, delivery address, city and PIN. Names are managed in Firebase Authentication; delivery details are stored in `profiles/{uid}` with owner-only get/write access and no collection listing. Profile fields cannot grant administrator access. Passwords remain managed by Firebase Authentication and are never stored in profile documents. The shopping bag previews the signed-in customer's saved contact and delivery details and includes them automatically in the WhatsApp order draft. Profile loading failures must be retried before checkout so saved details are not silently omitted. Missing optional details can be added through the profile link. Saved delivery details do not place an order; checkout and payment remain coordinated on WhatsApp.
 
 ## Run locally
 
