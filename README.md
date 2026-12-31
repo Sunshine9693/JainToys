@@ -5,8 +5,8 @@ A responsive toy shop inspired by the supplied reference. Built with React, Type
 ## Production
 
 - Website: https://jaintoys-sunshine9693.web.app
-- Vercel website: https://jaintoys.vercel.app
-- Vercel admin: https://jaintoys.vercel.app/admin
+- Vercel website: https://jaintoyss.vercel.app
+- Vercel admin: https://jaintoyss.vercel.app/admin
 - Admin dashboard: https://jaintoys-sunshine9693.web.app/admin (no public footer link).
 - Firebase project: `jaintoys-sunshine9693`, owned through the signed-in `sanathesunshine9693@gmail.com` account.
 - Admin login: `jaintoysswale@gmail.com`. This account has the admin custom claim. Use **My account → Forgot password** to choose your password, then sign in and verify the email using **Resend verification email**. Admin product management requires verified email.
@@ -16,7 +16,7 @@ A responsive toy shop inspired by the supplied reference. Built with React, Type
 
 The committed `.env.production` contains public Firebase web app identifiers only, enabling reproducible production builds. `.env.local`, OAuth tokens and service-account credentials are not committed. Google Analytics and paid Identity Platform upgrades are not enabled.
 
-The Vercel project `jaintoys` is connected to this GitHub repository. `vercel.json` configures the Vite build, SPA route fallback (including `/admin`) and security headers. Production Firebase client configuration is also saved in Vercel as public Config environment variables. Both hosting URLs use the same Firebase project, Authentication users, Firestore products, settings and media. Firebase authorized domains include the stable Vercel hostname. Users sign in separately on each hosting origin with the same account; browser sign-in persistence is not shared between domains. Future preview deployment hostnames must be added explicitly to Firebase authorized domains if verification-email return links are tested there.
+The Vercel project `jaintoyss` is connected to this GitHub repository. `vercel.json` configures the Vite build, SPA route fallback (including `/admin`) and security headers. Production Firebase client configuration is also saved in Vercel as public Config environment variables. Both hosting URLs use the same Firebase project, Authentication users, Firestore products, settings and media. Firebase authorized domains include the stable Vercel hostname. Users sign in separately on each hosting origin with the same account; browser sign-in persistence is not shared between domains. Future preview deployment hostnames must be added explicitly to Firebase authorized domains if verification-email return links are tested there.
 
 The selected Vercel workspace is currently on the Hobby plan. Vercel restricts Hobby to personal, non-commercial use; commercial store use requires an appropriate paid plan. No paid upgrade was enabled during deployment. See https://vercel.com/pricing.
 
