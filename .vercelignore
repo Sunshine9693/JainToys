@@ -1,0 +1,8 @@
+node_modules
+.git
+.firebase
+.env.local
+.env
+*.log
+*.tsbuildinfo
+service-account*.json

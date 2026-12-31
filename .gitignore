@@ -6,3 +6,6 @@ dist/
 service-account*.json
 *.tsbuildinfo
 .firebase/
+.vercel/
+
+.vercel
