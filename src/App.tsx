@@ -48,6 +48,7 @@ import { ManagedImage } from "./media";
 import BrandMark from "./BrandMark";
 import { orderMessage, whatsappLink } from "./order.mjs";
 import type { ProfileForm } from "./profile-validation.mjs";
+import { createOrder } from "./orders";
 import { requestVerification, lastVerificationRequest } from "./auth-emails";
 import {
   finishRegistration,
@@ -155,6 +156,8 @@ export default function App() {
   const [verificationCooldown, setVerificationCooldown] = useState(0);
   const [toast, setToast] = useState("");
   const [note, setNote] = useState("");
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const checkoutLock = useRef(false);
   const [wishlist, setWishlist] = useState(() =>
     new URLSearchParams(window.location.search).has("saved"),
   );
@@ -419,6 +422,7 @@ export default function App() {
     }
   }
   async function checkout() {
+    if (checkoutLock.current) return;
     if (!user) {
       open("auth");
       notify("Please sign in and verify your email to place an order.");
@@ -439,22 +443,46 @@ export default function App() {
       notify("A quantity exceeds available stock. Please update your bag.");
       return;
     }
-    window.open(
-      chatLink(
-        orderMessage(
-          items,
-          {
-            name: user.displayName || "Customer",
-            email: user.email,
-            ...savedDelivery.details,
-          },
-          note,
-          site.brandName,
-        ),
-      ),
-      "_blank",
-      "noopener,noreferrer",
-    );
+    if (!db) return;
+    checkoutLock.current = true;
+    setCheckoutBusy(true);
+    try {
+      const order = await createOrder(
+        db,
+        user.uid,
+        {
+          name: user.displayName || "Customer",
+          email: user.email || "",
+          ...savedDelivery.details,
+        },
+        items,
+        note,
+      );
+      const message = orderMessage(
+        order.items.map((item) => ({
+          product: {
+            id: item.productId,
+            name: item.name,
+            price: item.unitPrice,
+          } as Product,
+          quantity: item.quantity,
+        })),
+        order.customer,
+        order.note,
+        site.brandName,
+        order.id,
+      );
+      window.location.assign(chatLink(message));
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "Could not save your order. Please try again.",
+      );
+    } finally {
+      checkoutLock.current = false;
+      setCheckoutBusy(false);
+    }
   }
 
   return (
@@ -1387,19 +1415,24 @@ export default function App() {
                       <strong>{money(total)}</strong>
                     </div>
                     <p className="fine-print">
-                      Delivery charges, availability and payment instructions
-                      are confirmed on WhatsApp. Sending a message doesn’t
-                      confirm payment or reserve stock.
+                      A pending request is saved before WhatsApp opens. Delivery
+                      charges, availability and payment instructions are
+                      confirmed on WhatsApp. Sending a message doesn’t confirm
+                      payment or reserve stock.
                     </p>
                     <button
                       className="button full whatsapp-checkout"
                       onClick={checkout}
                       disabled={
-                        !!user && (!savedDelivery || savedDelivery.error)
+                        checkoutBusy ||
+                        (!!user && (!savedDelivery || savedDelivery.error))
                       }
                     >
                       <MessageCircle size={18} />
-                      Continue on WhatsApp <ArrowUpRight size={17} />
+                      {checkoutBusy
+                        ? "Saving order…"
+                        : "Continue on WhatsApp"}{" "}
+                      <ArrowUpRight size={17} />
                     </button>
                     <div className="secure-note">
                       <ShieldCheck size={15} />

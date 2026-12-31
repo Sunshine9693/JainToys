@@ -28,7 +28,7 @@ Live Firestore checks passed: public catalog read; denied anonymous writes; deni
 
 Sign in at `/admin` with your verified administrator account. The dashboard manages products and stock; hero images and text; announcements; category cards and ordering; story content; contact details, map address and policies; section visibility; and website colours. The public footer has formal Shop, Customer Support and Contact Us columns and does not expose an admin link.
 
-Website changes are edited as a draft and published with **Save & publish**. **Discard draft** reloads the current published version. Concurrent updates are detected by revision in a Firestore transaction. The latest 12 previous settings versions are available under Publish history; restoring creates a draft for review. Product changes take effect immediately and are separate from website history. Orders and payments remain manually coordinated on WhatsApp.
+Website changes are edited as a draft and published with **Save & publish**. **Discard draft** reloads the current published version. Concurrent updates are detected by revision in a Firestore transaction. The latest 12 previous settings versions are available under Publish history; restoring creates a draft for review. Product changes take effect immediately and are separate from website history. Orders are saved in Firestore for admin fulfilment; payment and delivery arrangements remain coordinated on WhatsApp.
 
 Upload JPG, PNG or WebP files (up to 15 MB) through any image picker or the image library. The browser resizes them to at most 1600 pixels and optimises them to WebP. Assets are stored as bounded image documents in Firestore, with lightweight library metadata in `mediaIndex`; this implementation does not require enabling a paid Cloud Storage bucket. Public settings reference immutable assets with `media:ID`. Images used by current products, settings, drafts or recent history cannot be deleted through the dashboard. Public visitors can read published settings and individual images; only verified administrators can write content or read the image library and version history. No customer credentials are stored in those documents.
 
@@ -52,7 +52,7 @@ Without Firebase configuration the shop displays a clearly labelled sample catal
 
 1. Create a Firebase project and register a Web app in Project Settings. Copy the web config values into `.env.local` using the variable names in `.env.example`. These are Firebase client identifiers, not Admin SDK credentials. Restart the dev server after editing.
 2. Enable **Authentication → Sign-in method → Email/Password**. Configure password policy and verification/reset email templates. Add localhost and your deployment domain under Authorized domains.
-3. Create a **Cloud Firestore** database. Deploy the included rules before using the store. They allow public product reads and restrict catalog and site writes to verified administrators with the `admin: true` custom claim. Each signed-in customer may access only their own private profile. All other collections are denied.
+3. Create a **Cloud Firestore** database. Deploy the included rules before using the store. They allow public product reads and restrict catalog and site writes to verified administrators with the `admin: true` custom claim. Each signed-in customer may access only their own private profile. Verified customers can create validated pending orders and read individual orders they own; only verified administrators can list orders and advance their status. All other collections are denied.
 4. Register your own account in the site, open the verification email, then click **I've verified my email** in My account.
 5. Grant your account the admin custom claim using the Firebase Admin SDK in a trusted server environment. Never ship service-account credentials or grant custom claims from frontend code. Example in a separate trusted Node environment with `firebase-admin` installed and Application Default Credentials configured:
 
@@ -67,7 +67,7 @@ await getAuth().setCustomUserClaims(user.uid, {
 });
 ```
 
-6. Sign out and back in to refresh the token. Open **Admin portal** in the footer or **Manage products** in My account. Add real products with HTTPS image URLs, stock, description, prices, age, category and optional badge. Add, edit and confirmed delete operations sync live to the shop.
+6. Sign out and back in to refresh the token. Open `/admin` directly or **Store dashboard** in My account. Add real products with HTTPS image URLs, stock, description, prices, age, category and optional badge. Add, edit and confirmed delete operations sync live to the shop.
 
 Firebase Authentication manages password hashing and storage. The app never writes passwords to Firestore or browser storage. Verification emails are sent after registration. Verified email is required for the site's WhatsApp checkout and all admin writes. WhatsApp itself is an external service: its public number cannot be restricted to verified Firebase users.
 
@@ -79,7 +79,11 @@ For an existing unverified account, sign in rather than registering again. Open 
 
 ## Orders and payments
 
-The shopping bag sends a prepared message to **+91 7488301557**, containing product IDs, names, quantities, product total, customer identity and optional note. The user must send the message in WhatsApp. Availability, delivery charges and payment instructions are then confirmed manually by the shop. The site does not charge cards, confirm payment, reserve stock, persist orders or automatically reconcile payments. Admin updates stock after confirming an order. Purchase history is not represented as confirmed orders because WhatsApp provides no confirmation callback.
+Checkout saves a validated **pending** order in `orders/{id}` before opening WhatsApp with its order ID, product details, quantities, totals, saved customer contact/address and optional note. A request contains at most 10 different products. Prices and stock are read again in a transaction; security rules reject forged prices, quantities, totals, customer identities and customer status changes. Retrying the same pending checkout in the same browser resumes its order ID.
+
+In **Admin → Orders & fulfilment**, match the request ID to the WhatsApp conversation and check payment/delivery arrangements. **Confirm order → Confirm & deduct stock** updates all product quantities and the order atomically. Confirmation fails entirely if any item is missing or has insufficient stock. Concurrent and repeated confirmations cannot deduct twice or oversell. Progress through **Confirmed → Processing → Delivered**; later transitions never deduct stock again. Product editors detect concurrent stock changes before saving. Latest 100 requests are shown with status/search filters.
+
+A saved request does not prove that the customer sent a WhatsApp message or paid. Pending orders do not reserve stock. The site does not charge cards, confirm payments or receive a WhatsApp payment callback. Existing conversations from before order persistence have no dashboard record. Customers can read their own order by ID; order collection listing and fulfilment actions are administrator-only. Order records cannot be deleted through the client.
 
 ## Verify and deploy
 

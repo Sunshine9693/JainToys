@@ -23,6 +23,10 @@ test("WhatsApp uses requested Indian number and safely encodes the message", () 
   assert.equal(link.pathname, "/917488301557");
   assert.equal(link.searchParams.get("text"), text);
 });
+test("saved order ID is included so the admin can match the WhatsApp request", () => {
+  const text = orderMessage([], "Customer", "", "JainToyss", "order123");
+  assert.ok(text.includes("Order ID: order123"));
+});
 test("saved profile contact and complete delivery details reach the WhatsApp draft", () => {
   const text = orderMessage(
     [{ product: { id: "blocks", name: "Blocks", price: 649 }, quantity: 2 }],

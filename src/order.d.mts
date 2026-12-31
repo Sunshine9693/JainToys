@@ -14,5 +14,6 @@ export function orderMessage(
       },
   note?: string,
   brandName?: string,
+  orderId?: string,
 ): string;
 export function whatsappLink(message: string, number?: string): string;

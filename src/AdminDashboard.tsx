@@ -46,6 +46,7 @@ import {
   Settings,
   ShieldCheck,
   Trash2,
+  Truck,
   Undo2,
   X,
 } from "lucide-react";
@@ -59,10 +60,12 @@ import "./admin.css";
 import BrandMark from "./BrandMark";
 import { requestVerification } from "./auth-emails";
 import { verificationError } from "./email-status.mjs";
+import AdminOrders from "./AdminOrders";
 
 const tabs = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "products", label: "Products & inventory", icon: Package },
+  { id: "orders", label: "Orders & fulfilment", icon: Truck },
   { id: "homepage", label: "Homepage & hero", icon: LayoutTemplate },
   { id: "categories", label: "Shop categories", icon: Gift },
   { id: "story", label: "About & story", icon: FileText },
@@ -95,6 +98,7 @@ export default function AdminDashboard() {
   const [media, setMedia] = useState<MediaAsset[]>([]);
   const [history, setHistory] = useState<History[]>([]);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [editingStock, setEditingStock] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{
     type: "product" | "media";
     id: string;
@@ -326,9 +330,18 @@ export default function AdminDashboard() {
       if (!site.categories.some((c) => c.name === editing.category))
         throw new Error("Publish this category before assigning products.");
       const { id, ...data } = editing;
-      await setDoc(doc(db, "products", id), {
-        ...data,
-        name: data.name.trim(),
+      const productRef = doc(db, "products", id);
+      await runTransaction(db, async (transaction) => {
+        const current = await transaction.get(productRef);
+        if (current.exists() && current.data().stock !== editingStock)
+          throw new Error(
+            "Stock changed while you were editing. Reopen this product and apply your changes to its latest stock.",
+          );
+        if (!current.exists() && editingStock !== null)
+          throw new Error(
+            "This product was deleted. Please reload your products.",
+          );
+        transaction.set(productRef, { ...data, name: data.name.trim() });
       });
       setEditing(null);
       setMessage("Product saved. Your catalog is updated.");
@@ -339,6 +352,7 @@ export default function AdminDashboard() {
     }
   }
   function newProduct() {
+    setEditingStock(null);
     setEditing({
       id: crypto.randomUUID(),
       name: "",
@@ -461,7 +475,7 @@ export default function AdminDashboard() {
     return (
       <main className="cms-login">
         <div className="cms-login-story">
-          <BrandMark name={site.brandName}/>
+          <BrandMark name={site.brandName} />
           <div>
             <span className="cms-kicker">YOUR SHOP, YOUR LITTLE WORLD.</span>
             <h1>
@@ -473,7 +487,10 @@ export default function AdminDashboard() {
               Everything you need to bring your shop to life, in one happy
               place.
             </p>
-            <ManagedImage src={site.heroImage} alt={`${site.brandName} toy collection`} />
+            <ManagedImage
+              src={site.heroImage}
+              alt={`${site.brandName} toy collection`}
+            />
           </div>
           <span>{site.brandName.toUpperCase()} · STORE MANAGEMENT</span>
         </div>
@@ -485,7 +502,9 @@ export default function AdminDashboard() {
             <div className="cms-login-icon">
               <ShieldCheck size={26} />
             </div>
-            <span className="cms-kicker">{site.brandName.toUpperCase()} ADMIN PORTAL</span>
+            <span className="cms-kicker">
+              {site.brandName.toUpperCase()} ADMIN PORTAL
+            </span>
             <h2>{resetMode ? "Reset your password" : "Welcome back."}</h2>
             <p>
               {resetMode
@@ -603,7 +622,7 @@ export default function AdminDashboard() {
   return (
     <div className="cms-shell">
       <aside className={`cms-sidebar ${mobileMenu ? "is-open" : ""}`}>
-        <BrandMark name={site.brandName}/>
+        <BrandMark name={site.brandName} />
         <div className="cms-shop-label">
           <span className="cms-online-dot" /> STORE MANAGEMENT
         </div>
@@ -692,6 +711,8 @@ export default function AdminDashboard() {
                         "A clear view of your shop, and a little room to grow.",
                       products:
                         "Add products, update prices and keep your inventory in order.",
+                      orders:
+                        "Confirm orders, deduct stock safely and track processing and delivery.",
                       homepage:
                         "Make a lovely first impression. Edit your main banner and homepage sections.",
                       categories:
@@ -860,6 +881,7 @@ export default function AdminDashboard() {
                         onClick={() => {
                           navigate("products");
                           setEditing(p);
+                          setEditingStock(p.stock);
                         }}
                       >
                         <ManagedImage src={p.image} alt="" />
@@ -887,12 +909,15 @@ export default function AdminDashboard() {
                   <h2>A personal touch, on WhatsApp.</h2>
                   <p>
                     Customers send order requests directly to your shop. Confirm
-                    availability, delivery and payment there, then update
-                    product stock here.
+                    availability, delivery and payment there, then confirm the
+                    matching request under Orders & fulfilment to deduct stock.
                   </p>
                   <a
                     className="outline-button"
-                    href={whatsappLink(`Hello ${site.brandName}!`, site.whatsappNumber)}
+                    href={whatsappLink(
+                      `Hello ${site.brandName}!`,
+                      site.whatsappNumber,
+                    )}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -906,6 +931,7 @@ export default function AdminDashboard() {
               </div>
             </>
           )}
+          {tab === "orders" && <AdminOrders />}
           {tab === "products" && (
             <section className="cms-card">
               {editing ? (
@@ -1130,6 +1156,7 @@ export default function AdminDashboard() {
                                     aria-label={`Edit ${p.name}`}
                                     onClick={() => {
                                       setEditing(p);
+                                      setEditingStock(p.stock);
                                       setError("");
                                     }}
                                   >

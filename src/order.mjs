@@ -4,6 +4,7 @@ export function orderMessage(
   customer,
   note = "",
   brandName = "JainToyss",
+  orderId = "",
 ) {
   const lines = items.map(
     ({ product, quantity }) =>
@@ -29,7 +30,7 @@ export function orderMessage(
         ]
           .filter(Boolean)
           .join("\n");
-  return `Hello ${brandName}! I would like to order:\n\n${lines.join("\n")}\n\nProduct total: ₹${total}\n${contact}\n${note ? `Note: ${note}\n` : ""}\nPlease confirm availability, delivery charges and payment details on WhatsApp. I understand this is an order request and payment is not yet confirmed.`;
+  return `Hello ${brandName}! I would like to order:${orderId ? `\nOrder ID: ${orderId}` : ""}\n\n${lines.join("\n")}\n\nProduct total: ₹${total}\n${contact}\n${note ? `Note: ${note}\n` : ""}\nPlease confirm availability, delivery charges and payment details on WhatsApp. I understand this is an order request and payment is not yet confirmed.`;
 }
 export function whatsappLink(message, number = WHATSAPP_NUMBER) {
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
