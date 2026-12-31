@@ -2058,3 +2058,31 @@ body {
     display: flex;
   }
 }
+.verification-recipient {
+  font-size: 10px !important;
+  margin: 14px 0 !important;
+  overflow-wrap: anywhere;
+}
+.verification-recipient strong {
+  color: #3d5944;
+  font-weight: 500;
+}
+.verification-success {
+  background: #e5eddc;
+  border: 1px solid #d1dfc2;
+  border-radius: 5px;
+  color: #58734a !important;
+  font-size: 11px !important;
+  padding: 12px;
+  margin: 15px 0 !important;
+  line-height: 1.8 !important;
+}
+.verification-help {
+  font-size: 10px !important;
+  line-height: 1.9 !important;
+  margin-top: 14px !important;
+}
+.verification-box .text-link:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}

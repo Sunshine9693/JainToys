@@ -4,7 +4,6 @@ import {
   signInWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
-  sendEmailVerification,
   type User,
 } from "firebase/auth";
 import {
@@ -57,6 +56,8 @@ import { ImagePicker, ManagedImage, uploadImage } from "./media";
 import { validateSite, validImageSource } from "./site-validation.mjs";
 import { whatsappLink } from "./order.mjs";
 import "./admin.css";
+import { requestVerification } from "./auth-emails";
+import { verificationError } from "./email-status.mjs";
 
 const tabs = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -571,13 +572,17 @@ export default function AdminDashboard() {
               disabled={busy}
               onClick={async () => {
                 if (!auth?.currentUser) return;
+                setBusy(true);
+                setError("");
+                setMessage("");
                 try {
-                  await sendEmailVerification(auth.currentUser);
-                  setMessage("Verification email requested. Check your inbox.");
-                } catch {
-                  setError(
-                    "Could not send verification email. Please try later.",
-                  );
+                  const result = await requestVerification(auth.currentUser);
+                  if (result.accepted) setMessage(result.message);
+                  else setError(result.message);
+                } catch (error) {
+                  setError(verificationError(error));
+                } finally {
+                  setBusy(false);
                 }
               }}
             >

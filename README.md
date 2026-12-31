@@ -63,6 +63,14 @@ Firebase Authentication manages password hashing and storage. The app never writ
 
 ## Orders and payments
 
+## Verification email troubleshooting
+
+Registration now keeps the created account accessible even if the profile update or verification-email request fails. Profile-update failures do not skip verification. Verification requests refresh the user session, include an authorised return URL, and display persistent request/error feedback in My account. Resend is limited to one attempt per minute in the browser; Firebase may impose additional limits. Inbox delivery is not inferred from an accepted request.
+
+For an existing unverified account, sign in rather than registering again. Open My account, use Resend verification email, and review the resulting status. Check Inbox, Spam and Promotions for the default Firebase message containing “Verify your email” / “JainToys”. After following the email link, use “I've verified my email” to refresh the account. If Firebase accepts the request but mail still does not arrive, delivery must be investigated with the recipient mailbox or a separately configured transactional email service. Never mark customer emails verified manually as a delivery workaround.
+
+## Orders and payments
+
 The shopping bag sends a prepared message to **+91 7488301557**, containing product IDs, names, quantities, product total, customer identity and optional note. The user must send the message in WhatsApp. Availability, delivery charges and payment instructions are then confirmed manually by the shop. The site does not charge cards, confirm payment, reserve stock, persist orders or automatically reconcile payments. Admin updates stock after confirming an order. Purchase history is not represented as confirmed orders because WhatsApp provides no confirmation callback.
 
 ## Verify and deploy

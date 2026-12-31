@@ -10,4 +10,5 @@ const config = {
 export const configured = Object.values(config).every(Boolean);
 const app = configured ? initializeApp(config) : null;
 export const auth = app ? getAuth(app) : null;
+if (auth) auth.languageCode = "en";
 export const db = app ? getFirestore(app) : null;

@@ -28,7 +28,6 @@ import {
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  sendEmailVerification,
   sendPasswordResetEmail,
   updateProfile,
   onAuthStateChanged,
@@ -47,6 +46,12 @@ import { seedProducts, type Product } from "./data";
 import { useSiteSettings } from "./site";
 import { ManagedImage } from "./media";
 import { orderMessage, whatsappLink } from "./order.mjs";
+import { requestVerification, lastVerificationRequest } from "./auth-emails";
+import {
+  finishRegistration,
+  verificationError,
+  verificationWait,
+} from "./email-status.mjs";
 
 type Panel = "auth" | "cart" | "account" | "admin" | "policies" | null;
 const money = (n: number) =>
@@ -129,6 +134,9 @@ export default function App() {
   );
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
+  const [verificationStatus, setVerificationStatus] = useState("");
+  const [verificationFailure, setVerificationFailure] = useState("");
+  const [verificationCooldown, setVerificationCooldown] = useState(0);
   const [toast, setToast] = useState("");
   const [note, setNote] = useState("");
   const [wishlist, setWishlist] = useState(false);
@@ -152,6 +160,8 @@ export default function App() {
     return onAuthStateChanged(auth, (u) => {
       setUser(u);
       setAdmin(false);
+      setVerificationStatus("");
+      setVerificationFailure("");
       if (u)
         u.getIdTokenResult()
           .then((t) => setAdmin(t.claims.admin === true && u.emailVerified))
@@ -160,6 +170,19 @@ export default function App() {
           );
     });
   }, []);
+  useEffect(() => {
+    if (!user || user.emailVerified) {
+      setVerificationCooldown(0);
+      return;
+    }
+    const tick = () =>
+      setVerificationCooldown(
+        verificationWait(lastVerificationRequest(user.uid)),
+      );
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [user?.uid, user?.emailVerified, verificationStatus, verificationFailure]);
   useEffect(() => {
     if (!db) return;
     return onSnapshot(
@@ -281,13 +304,24 @@ export default function App() {
           email,
           String(f.get("password")),
         );
-        await updateProfile(c.user, {
-          displayName: String(f.get("name")).trim(),
+        setVerificationStatus("");
+        setVerificationFailure("");
+        const result = await finishRegistration(c.user, {
+          updateProfile: (created) =>
+            updateProfile(created, {
+              displayName: String(f.get("name")).trim(),
+            }),
+          sendVerification: requestVerification,
         });
-        await sendEmailVerification(c.user);
         setUser(c.user);
         setPanel("account");
-        notify("Account created! Check your email to verify your address.");
+        if (result.accepted) setVerificationStatus(result.message);
+        else setVerificationFailure(result.message);
+        notify(
+          result.accepted
+            ? "Account created. Verification email requested."
+            : "Account created. Please review the verification message below.",
+        );
       } else {
         await signInWithEmailAndPassword(
           auth,
@@ -318,6 +352,21 @@ export default function App() {
       );
     } catch (e) {
       notify(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function resendVerification() {
+    if (!auth?.currentUser) return;
+    setBusy(true);
+    setVerificationFailure("");
+    setVerificationStatus("");
+    try {
+      const result = await requestVerification(auth.currentUser);
+      if (result.accepted) setVerificationStatus(result.message);
+      else setVerificationFailure(result.message);
+    } catch (error) {
+      setVerificationFailure(verificationError(error));
     } finally {
       setBusy(false);
     }
@@ -1074,6 +1123,25 @@ export default function App() {
                       Open the verification link in your email before placing
                       your order. Check your spam folder too.
                     </p>
+                    <p className="verification-recipient">
+                      Verification address: <strong>{user?.email}</strong>
+                    </p>
+                    {verificationStatus && (
+                      <p className="verification-success" role="status">
+                        {verificationStatus}
+                      </p>
+                    )}
+                    {verificationFailure && (
+                      <p className="form-error" role="alert">
+                        {verificationFailure}
+                      </p>
+                    )}
+                    <p className="verification-help">
+                      Search your mailbox for “JainToys” or “Verify your email”.
+                      If you find the message in Spam, mark it as not spam
+                      before opening the verification link. Your account is
+                      already created; you do not need to register again.
+                    </p>
                     <button
                       className="button full"
                       disabled={busy}
@@ -1083,21 +1151,12 @@ export default function App() {
                     </button>
                     <button
                       className="text-link"
-                      disabled={busy}
-                      onClick={async () => {
-                        if (!auth?.currentUser) return;
-                        setBusy(true);
-                        try {
-                          await sendEmailVerification(auth.currentUser);
-                          notify("Verification email sent.");
-                        } catch (e) {
-                          notify(errorText(e));
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
+                      disabled={busy || verificationCooldown > 0}
+                      onClick={resendVerification}
                     >
-                      Resend verification email
+                      {verificationCooldown > 0
+                        ? `Resend in ${verificationCooldown}s`
+                        : "Resend verification email"}
                     </button>
                   </div>
                 ) : (
