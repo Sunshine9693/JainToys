@@ -61,8 +61,6 @@ await getAuth().setCustomUserClaims(user.uid, {
 
 Firebase Authentication manages password hashing and storage. The app never writes passwords to Firestore or browser storage. Verification emails are sent after registration. Verified email is required for the site's WhatsApp checkout and all admin writes. WhatsApp itself is an external service: its public number cannot be restricted to verified Firebase users.
 
-## Orders and payments
-
 ## Verification email troubleshooting
 
 Registration now keeps the created account accessible even if the profile update or verification-email request fails. Profile-update failures do not skip verification. Verification requests refresh the user session, include an authorised return URL, and display persistent request/error feedback in My account. Resend is limited to one attempt per minute in the browser; Firebase may impose additional limits. Inbox delivery is not inferred from an accepted request.
