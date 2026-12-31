@@ -56,6 +56,7 @@ import { ImagePicker, ManagedImage, uploadImage } from "./media";
 import { validateSite, validImageSource } from "./site-validation.mjs";
 import { whatsappLink } from "./order.mjs";
 import "./admin.css";
+import BrandMark from "./BrandMark";
 import { requestVerification } from "./auth-emails";
 import { verificationError } from "./email-status.mjs";
 
@@ -460,10 +461,7 @@ export default function AdminDashboard() {
     return (
       <main className="cms-login">
         <div className="cms-login-story">
-          <a href="/" className="logo">
-            jain<span>toys</span>
-            <i />
-          </a>
+          <BrandMark name={site.brandName}/>
           <div>
             <span className="cms-kicker">YOUR SHOP, YOUR LITTLE WORLD.</span>
             <h1>
@@ -475,9 +473,9 @@ export default function AdminDashboard() {
               Everything you need to bring your shop to life, in one happy
               place.
             </p>
-            <ManagedImage src={site.heroImage} alt="JainToys toy collection" />
+            <ManagedImage src={site.heroImage} alt={`${site.brandName} toy collection`} />
           </div>
-          <span>JAINTOYS · STORE MANAGEMENT</span>
+          <span>{site.brandName.toUpperCase()} · STORE MANAGEMENT</span>
         </div>
         <div className="cms-login-form">
           <a href="/" className="text-link">
@@ -487,7 +485,7 @@ export default function AdminDashboard() {
             <div className="cms-login-icon">
               <ShieldCheck size={26} />
             </div>
-            <span className="cms-kicker">JAINTOYS ADMIN PORTAL</span>
+            <span className="cms-kicker">{site.brandName.toUpperCase()} ADMIN PORTAL</span>
             <h2>{resetMode ? "Reset your password" : "Welcome back."}</h2>
             <p>
               {resetMode
@@ -605,10 +603,7 @@ export default function AdminDashboard() {
   return (
     <div className="cms-shell">
       <aside className={`cms-sidebar ${mobileMenu ? "is-open" : ""}`}>
-        <a href="/" className="logo">
-          jain<span>toys</span>
-          <i />
-        </a>
+        <BrandMark name={site.brandName}/>
         <div className="cms-shop-label">
           <span className="cms-online-dot" /> STORE MANAGEMENT
         </div>
@@ -632,7 +627,7 @@ export default function AdminDashboard() {
           <div className="cms-admin-user">
             <span>JT</span>
             <div>
-              <strong>JainToys Admin</strong>
+              <strong>{site.brandName} Admin</strong>
               <small>{access.user.email}</small>
             </div>
           </div>
@@ -686,7 +681,7 @@ export default function AdminDashboard() {
               </span>
               <h1>
                 {tab === "overview"
-                  ? "Hello, JainToys."
+                  ? `Hello, ${site.brandName}.`
                   : tabs.find((t) => t.id === tab)?.label}
               </h1>
               <p>
@@ -897,7 +892,7 @@ export default function AdminDashboard() {
                   </p>
                   <a
                     className="outline-button"
-                    href={whatsappLink("Hello JainToys!", site.whatsappNumber)}
+                    href={whatsappLink(`Hello ${site.brandName}!`, site.whatsappNumber)}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -1679,7 +1674,7 @@ export default function AdminDashboard() {
             </section>
           )}
           <footer className="cms-workspace-footer">
-            <span>JainToys · Store management</span>
+            <span>{site.brandName} · Store management</span>
             <span>
               <ShieldCheck size={12} /> Secure administrator access
             </span>

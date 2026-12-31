@@ -45,6 +45,7 @@ import { auth, db, configured } from "./firebase";
 import { seedProducts, type Product } from "./data";
 import { useSiteSettings } from "./site";
 import { ManagedImage } from "./media";
+import BrandMark from "./BrandMark";
 import { orderMessage, whatsappLink } from "./order.mjs";
 import { requestVerification, lastVerificationRequest } from "./auth-emails";
 import {
@@ -90,7 +91,7 @@ export default function App() {
   const chatLink = (message: string) =>
     whatsappLink(message, site.whatsappNumber);
   useEffect(() => {
-    document.title = `${site.brandName} — A little world of happy.`;
+    document.title = `${site.brandName} — ${site.heroTitle} ${site.heroTitleSecond}`;
     document.documentElement.style.setProperty(
       "--site-background",
       site.themeBackground,
@@ -105,6 +106,8 @@ export default function App() {
     );
   }, [
     site.brandName,
+    site.heroTitle,
+    site.heroTitleSecond,
     site.themeBackground,
     site.themeButton,
     site.themeAccent,
@@ -117,7 +120,7 @@ export default function App() {
   const [age, setAge] = useState("All ages");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("featured");
-  const [panel, setPanel] = useState<Panel>(null);
+  const [panel, setPanel] = useState<Panel>(() => { const search=new URLSearchParams(window.location.search); return search.has("register")?"auth":search.has("bag")?"cart":null; });
   const [selected, setSelected] = useState<Product | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
@@ -130,7 +133,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [admin, setAdmin] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register" | "reset">(
-    "login",
+    new URLSearchParams(window.location.search).has("register") ? "register" : "login",
   );
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
@@ -139,7 +142,7 @@ export default function App() {
   const [verificationCooldown, setVerificationCooldown] = useState(0);
   const [toast, setToast] = useState("");
   const [note, setNote] = useState("");
-  const [wishlist, setWishlist] = useState(false);
+  const [wishlist, setWishlist] = useState(() => new URLSearchParams(window.location.search).has("saved"));
   const closeButton = useRef<HTMLButtonElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
@@ -392,6 +395,7 @@ export default function App() {
           items,
           `${user.displayName || "Customer"} (${user.email})`,
           note,
+          site.brandName,
         ),
       ),
       "_blank",
@@ -408,16 +412,7 @@ export default function App() {
         </span>
       </div>
       <header className="header">
-        <a className="logo" href="#" aria-label="JainToys home">
-          {site.brandName === "JainToys" ? (
-            <>
-              jain<span>toys</span>
-            </>
-          ) : (
-            site.brandName
-          )}
-          <i />
-        </a>
+        <BrandMark name={site.brandName} href="#"/>
         <nav className={mobileNav ? "nav open" : "nav"}>
           <button className="active" onClick={() => browse()}>
             Shop all <span>⌄</span>
@@ -442,7 +437,7 @@ export default function App() {
           <button
             className="icon-button account-icon"
             aria-label="My account"
-            onClick={() => open(user ? "account" : "auth")}
+            onClick={() => window.location.assign("/account")}
           >
             <UserRound size={20} />
           </button>
@@ -775,7 +770,7 @@ export default function App() {
               <a
                 className="text-link"
                 href={chatLink(
-                  "Hello JainToys! I would love to know more about your toys.",
+                  `Hello ${site.brandName}! I would love to know more about your toys.`,
                 )}
                 target="_blank"
                 rel="noreferrer"
@@ -795,7 +790,7 @@ export default function App() {
             </div>
             <a
               className="button"
-              href={chatLink("Hello JainToys! Can you help me choose a toy?")}
+              href={chatLink(`Hello ${site.brandName}! Can you help me choose a toy?`)}
               target="_blank"
               rel="noreferrer"
             >
@@ -808,16 +803,7 @@ export default function App() {
       <footer className="footer section-wrap formal-footer">
         <div className="footer-main">
           <div className="footer-brand">
-            <a className="logo" href="#" aria-label={site.brandName + " home"}>
-              {site.brandName === "JainToys" ? (
-                <>
-                  jain<span>toys</span>
-                </>
-              ) : (
-                site.brandName
-              )}
-              <i />
-            </a>
+            <BrandMark name={site.brandName} href="#"/>
             <p className="pre-line">{site.footerTagline}</p>
             <a
               className="footer-whatsapp"
@@ -842,7 +828,7 @@ export default function App() {
           </div>
           <div>
             <h4>Customer Support</h4>
-            <button onClick={() => open(user ? "account" : "auth")}>
+            <button onClick={() => window.location.assign("/account")}>
               My account
             </button>
             <button onClick={() => open("policies")}>Delivery & returns</button>
@@ -917,7 +903,7 @@ export default function App() {
               selected
                 ? selected.name
                 : panel === "auth"
-                  ? "Your JainToys account"
+                  ? `Your ${site.brandName} account`
                   : panel === "cart"
                     ? "Shopping bag"
                     : panel === "admin"
@@ -1137,7 +1123,7 @@ export default function App() {
                       </p>
                     )}
                     <p className="verification-help">
-                      Search your mailbox for “JainToys” or “Verify your email”.
+                      Search your mailbox for “{site.brandName}” or “Verify your email”.
                       If you find the message in Spam, mark it as not spam
                       before opening the verification link. Your account is
                       already created; you do not need to register again.
@@ -1186,6 +1172,7 @@ export default function App() {
                     </button>
                   </>
                 )}
+                <a className="button full" href="/account"><UserRound size={16}/> Manage my profile</a>
                 {admin && (
                   <button
                     className="outline-button full"

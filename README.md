@@ -1,4 +1,4 @@
-# JainToys
+# JainToyss
 
 A responsive toy shop inspired by the supplied reference. Built with React, TypeScript, Vite, Firebase Authentication and Cloud Firestore.
 
@@ -32,6 +32,10 @@ Website changes are edited as a draft and published with **Save & publish**. **D
 
 Upload JPG, PNG or WebP files (up to 15 MB) through any image picker or the image library. The browser resizes them to at most 1600 pixels and optimises them to WebP. Assets are stored as bounded image documents in Firestore, with lightweight library metadata in `mediaIndex`; this implementation does not require enabling a paid Cloud Storage bucket. Public settings reference immutable assets with `media:ID`. Images used by current products, settings, drafts or recent history cannot be deleted through the dashboard. Public visitors can read published settings and individual images; only verified administrators can write content or read the image library and version history. No customer credentials are stored in those documents.
 
+## Customer profiles
+
+The account page at `/account` (also `/profile`) supports sign-in, password-reset requests, verification resend and refresh, editable full name, phone, delivery address, city and PIN. Names are managed in Firebase Authentication; delivery details are stored in `profiles/{uid}` with owner-only get/write access and no collection listing. Profile fields cannot grant administrator access. Passwords remain managed by Firebase Authentication and are never stored in profile documents. Saved delivery details do not place an order; checkout and payment remain coordinated on WhatsApp.
+
 ## Run locally
 
 Requires Node.js 20.19+ or 22.12+.
@@ -48,7 +52,7 @@ Without Firebase configuration the shop displays a clearly labelled sample catal
 
 1. Create a Firebase project and register a Web app in Project Settings. Copy the web config values into `.env.local` using the variable names in `.env.example`. These are Firebase client identifiers, not Admin SDK credentials. Restart the dev server after editing.
 2. Enable **Authentication → Sign-in method → Email/Password**. Configure password policy and verification/reset email templates. Add localhost and your deployment domain under Authorized domains.
-3. Create a **Cloud Firestore** database. Deploy the included rules before using the store. They allow public product reads and restrict all writes to verified administrators with the `admin: true` custom claim. All other collections are denied.
+3. Create a **Cloud Firestore** database. Deploy the included rules before using the store. They allow public product reads and restrict catalog and site writes to verified administrators with the `admin: true` custom claim. Each signed-in customer may access only their own private profile. All other collections are denied.
 4. Register your own account in the site, open the verification email, then click **I've verified my email** in My account.
 5. Grant your account the admin custom claim using the Firebase Admin SDK in a trusted server environment. Never ship service-account credentials or grant custom claims from frontend code. Example in a separate trusted Node environment with `firebase-admin` installed and Application Default Credentials configured:
 

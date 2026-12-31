@@ -73,6 +73,20 @@ service cloud.firestore {
    allow update: if false;
    allow delete: if admin();
   }
+  match /profiles/{uid} {
+   function owner() { return request.auth != null && request.auth.uid == uid; }
+   function validProfile(p) {
+    return p.keys().hasAll(['phone','address','city','postalCode','updatedAt'])
+     && p.keys().hasOnly(['phone','address','city','postalCode','updatedAt'])
+     && copy(p,'phone',20) && copy(p,'address',1000) && copy(p,'city',100)
+     && p.postalCode is string && (p.postalCode == '' || p.postalCode.matches('[0-9]{6}'))
+     && copy(p,'updatedAt',40);
+   }
+   allow get: if owner();
+   allow list: if false;
+   allow create, update: if owner() && validProfile(request.resource.data);
+   allow delete: if owner();
+  }
   match /{document=**} { allow read, write: if false; }
  }
 }

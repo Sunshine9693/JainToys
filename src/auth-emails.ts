@@ -29,7 +29,7 @@ export async function requestVerification(
     await user.getIdToken(true);
     await sendEmailVerification(user, {
       url: new URL(
-        window.location.pathname === "/admin" ? "/admin" : "/?verified=1",
+        window.location.pathname === "/admin" ? "/admin" : ["/account", "/profile"].includes(window.location.pathname) ? "/account?verified=1" : "/?verified=1",
         window.location.origin,
       ).toString(),
       handleCodeInApp: false,
@@ -58,6 +58,6 @@ export async function requestVerification(
   }
   return {
     accepted: true,
-    message: `Firebase accepted the verification request for ${user.email}. Check Inbox, Spam and Promotions for a JainToys message. Delivery can take a few minutes.`,
+    message: `Firebase accepted the verification request for ${user.email}. Check Inbox, Spam and Promotions for a verification message from the shop. Delivery can take a few minutes.`,
   };
 }

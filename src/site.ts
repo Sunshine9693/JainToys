@@ -10,12 +10,12 @@ export type ShopCategory = {
   image: string;
 };
 export const defaultSite = {
-  brandName: "JainToys",
+  brandName: "JainToyss",
   announcementLeft: "A little play. A lot of happiness.",
   announcementRight: "Thoughtful toys, delivered with love",
   heroEyebrow: "SMALL WONDERS. BIG SMILES.",
-  heroTitle: "A little world",
-  heroTitleSecond: "of happy.",
+  heroTitle: "Little world",
+  heroTitleSecond: "of happiness",
   heroDescription:
     "For tiny hands, curious minds\nand the biggest little imaginations.",
   heroImage: "/hero-toys.png",
@@ -29,7 +29,7 @@ export const defaultSite = {
   categoryTitle: "Small toys. Endless possibilities",
   shopEyebrow: "TRIED, LOVED & CUDDLED",
   shopTitle: "Little favourites, big on joy",
-  storyEyebrow: "HELLO FROM JAINTOYS",
+  storyEyebrow: "HELLO FROM JAINTOYSS",
   storyTitle: "Childhood is little.\nThe memories aren’t.",
   storyBody:
     "We believe the best toys don’t just fill a toy box. They fill a childhood with stories, discoveries and those lovely, can’t-stop-giggling moments.",
