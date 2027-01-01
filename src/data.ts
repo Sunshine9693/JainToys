@@ -10,6 +10,7 @@ export type Product = {
   badge: string;
   description: string;
   stock: number;
+  lastStockReturnId?: string;
 };
 export const categories = [
   "All toys",

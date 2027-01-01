@@ -8,9 +8,10 @@ import {
   where,
 } from "firebase/firestore";
 import { ArrowRight, MessageCircle, Package, RefreshCw } from "lucide-react";
-import { db } from "./firebase";
-import { type ShopOrder } from "./orders";
-import { ORDER_STATUSES } from "./order-state.mjs";
+import { db, auth } from "./firebase";
+import { cancelOrder, type ShopOrder } from "./orders";
+import { ORDER_PROGRESS, canCancelOrder } from "./order-state.mjs";
+import CancelOrderDialog from "./CancelOrderDialog";
 import { whatsappLink } from "./order.mjs";
 import { useSiteSettings } from "./site";
 
@@ -35,6 +36,8 @@ export default function CustomerOrders({
   const [error, setError] = useState("");
   const [count, setCount] = useState(20);
   const [retry, setRetry] = useState(0);
+  const [cancelling, setCancelling] = useState<ShopOrder | null>(null);
+  const [message, setMessage] = useState("");
   useEffect(() => {
     setReady(false);
     setError("");
@@ -96,6 +99,11 @@ export default function CustomerOrders({
           receipt.
         </p>
       </div>
+      {message && (
+        <div className="account-notice success" role="status">
+          {message}
+        </div>
+      )}
       {error ? (
         <div className="account-notice error" role="alert">
           <span>{error}</span>
@@ -138,27 +146,42 @@ export default function CustomerOrders({
                     : order.status}
                 </span>
               </div>
-              <ol
-                className="customer-order-progress"
-                aria-label="Order progress"
-              >
-                {ORDER_STATUSES.map((step, index) => (
-                  <li
-                    key={step}
-                    className={
-                      index <= ORDER_STATUSES.indexOf(order.status)
-                        ? "complete"
-                        : ""
-                    }
-                    aria-current={step === order.status ? "step" : undefined}
-                  >
-                    <span>{index + 1}</span>
-                    {step === "pending"
-                      ? "Requested"
-                      : step[0].toUpperCase() + step.slice(1)}
-                  </li>
-                ))}
-              </ol>
+              {order.status === "cancelled" ? (
+                <div className="order-cancel-summary">
+                  <p>
+                    <strong>
+                      Cancelled{" "}
+                      {order.cancelledAt ? date(order.cancelledAt) : ""}
+                    </strong>
+                  </p>
+                  <p>Reason: {order.cancellationReason}</p>
+                  <p>
+                    Contact the shop on WhatsApp for any refund arrangements.
+                  </p>
+                </div>
+              ) : (
+                <ol
+                  className="customer-order-progress"
+                  aria-label="Order progress"
+                >
+                  {ORDER_PROGRESS.map((step, index) => (
+                    <li
+                      key={step}
+                      className={
+                        index <= ORDER_PROGRESS.indexOf(order.status)
+                          ? "complete"
+                          : ""
+                      }
+                      aria-current={step === order.status ? "step" : undefined}
+                    >
+                      <span>{index + 1}</span>
+                      {step === "pending"
+                        ? "Requested"
+                        : step[0].toUpperCase() + step.slice(1)}
+                    </li>
+                  ))}
+                </ol>
+              )}
               <ul className="customer-order-items">
                 {order.items.map((item) => (
                   <li key={item.productId}>
@@ -206,6 +229,14 @@ export default function CustomerOrders({
               </details>
               <div className="customer-order-footer">
                 <small>Updated {date(order.updatedAt)}</small>
+                {canCancelOrder(order.status) && (
+                  <button
+                    className="account-text-button order-cancel-button"
+                    onClick={() => setCancelling(order)}
+                  >
+                    Cancel order
+                  </button>
+                )}
                 <a
                   href={whatsappLink(
                     `Hello ${site.brandName}! I have a question about Order ID: ${order.id}.`,
@@ -228,6 +259,20 @@ export default function CustomerOrders({
             </button>
           )}
         </>
+      )}
+      {cancelling && (
+        <CancelOrderDialog
+          order={cancelling}
+          onClose={() => setCancelling(null)}
+          onConfirm={async (reason) => {
+            if (!db || !auth?.currentUser)
+              throw new Error("Please sign in again.");
+            await cancelOrder(db, cancelling.id, reason, auth.currentUser);
+            setMessage(
+              `Order ${cancelling.id} cancelled. Contact the shop if you have already paid.`,
+            );
+          }}
+        />
       )}
     </section>
   );

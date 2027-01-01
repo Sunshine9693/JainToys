@@ -7,9 +7,10 @@ import {
   query,
 } from "firebase/firestore";
 import { Check, Clock, Package, Search, Truck, X } from "lucide-react";
-import { db } from "./firebase";
-import { advanceOrder, type ShopOrder } from "./orders";
-import { ORDER_STATUSES } from "./order-state.mjs";
+import { db, auth } from "./firebase";
+import { advanceOrder, cancelOrder, type ShopOrder } from "./orders";
+import { ORDER_STATUSES, canCancelOrder } from "./order-state.mjs";
+import CancelOrderDialog from "./CancelOrderDialog";
 
 const money = (value: number) =>
   new Intl.NumberFormat("en-IN", {
@@ -28,6 +29,7 @@ export default function AdminOrders() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState("");
   const [confirm, setConfirm] = useState<ShopOrder | null>(null);
+  const [cancelling, setCancelling] = useState<ShopOrder | null>(null);
   useEffect(() => {
     if (!db) return;
     return onSnapshot(
@@ -191,13 +193,32 @@ export default function AdminOrders() {
                 {order.note && (
                   <p className="cms-order-address">Note: {order.note}</p>
                 )}
+                {order.status === "cancelled" && (
+                  <div className="order-cancel-summary">
+                    <p>
+                      <strong>
+                        Cancelled{" "}
+                        {order.cancelledAt ? date(order.cancelledAt) : ""}
+                      </strong>
+                    </p>
+                    <p>Reason: {order.cancellationReason}</p>
+                    <p>
+                      {order.stockRestored
+                        ? "Stock restored automatically."
+                        : "No stock restoration was needed."}{" "}
+                      Refunds are handled separately on WhatsApp.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
             <div className="cms-order-actions">
               <small>
-                {order.stockDeducted
-                  ? `Stock deducted at confirmation${order.confirmedAt ? ` · ${date(order.confirmedAt)}` : ""}`
-                  : "Stock has not been deducted."}{" "}
+                {order.stockRestored
+                  ? "Stock restored after cancellation."
+                  : order.stockDeducted
+                    ? `Stock deducted at confirmation${order.confirmedAt ? ` · ${date(order.confirmedAt)}` : ""}`
+                    : "Stock has not been deducted."}{" "}
                 · Updated {date(order.updatedAt)}
               </small>
               {order.status === "pending" ? (
@@ -227,10 +248,21 @@ export default function AdminOrders() {
                 >
                   <Truck size={16} /> Mark delivered
                 </button>
-              ) : (
+              ) : order.status === "delivered" ? (
                 <span>
                   <Check size={16} /> Delivered
                 </span>
+              ) : (
+                <span>Cancelled</span>
+              )}
+              {canCancelOrder(order.status, true) && (
+                <button
+                  className="outline-button order-cancel-button"
+                  disabled={!!busy}
+                  onClick={() => setCancelling(order)}
+                >
+                  Cancel order
+                </button>
               )}
             </div>
           </article>
@@ -287,6 +319,20 @@ export default function AdminOrders() {
             </div>
           </section>
         </div>
+      )}
+      {cancelling && (
+        <CancelOrderDialog
+          order={cancelling}
+          onClose={() => setCancelling(null)}
+          onConfirm={async (reason) => {
+            if (!db || !auth?.currentUser)
+              throw new Error("Please sign in again.");
+            await cancelOrder(db, cancelling.id, reason, auth.currentUser);
+            setMessage(
+              `Order ${cancelling.id} cancelled. Any deducted stock was restored once.`,
+            );
+          }}
+        />
       )}
     </section>
   );

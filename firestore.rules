@@ -1,12 +1,13 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  function admin() { return request.auth != null && request.auth.token.email_verified == true && request.auth.token.admin == true; }
+  function admin() { return request.auth != null && request.auth.token.get('email_verified',false) == true && request.auth.token.get('admin',false) == true; }
   function copy(p, key, max) { return p[key] is string && p[key].size() <= max; }
   function image(value) { return value is string && value.size() <= 2048 && value.matches('(https://.*|media:[a-zA-Z0-9-]+|/hero-toys[.]png)'); }
   function validProduct(p) {
    return p.keys().hasAll(['name','category','price','originalPrice','age','image','color','badge','description','stock'])
-    && p.keys().hasOnly(['name','category','price','originalPrice','age','image','color','badge','description','stock'])
+    && p.keys().hasOnly(['name','category','price','originalPrice','age','image','color','badge','description','stock','lastStockReturnId'])
+    && p.get('lastStockReturnId','') is string && p.get('lastStockReturnId','').size()<=40
     && copy(p,'name',100) && p.name.size() > 0
     && copy(p,'category',60) && p.category.size() > 0
     && p.age in ['0+ years','1–3 years','3–5 years','5+ years']
@@ -46,7 +47,22 @@ service cloud.firestore {
   function validMeta(p) { return copy(p,'fileName',120) && copy(p,'createdAt',40); }
   match /products/{product} {
    allow read: if true;
-   allow create, update: if admin() && validProduct(request.resource.data);
+   function customerStockReturn() {
+    let id=request.resource.data.lastStockReturnId;
+    let receipt=getAfter(/databases/$(database)/documents/stockReturns/$(id)).data;
+    let before=get(/databases/$(database)/documents/orders/$(id)).data;
+    let after=getAfter(/databases/$(database)/documents/orders/$(id)).data;
+    return request.auth!=null && request.auth.token.email_verified==true
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock','lastStockReturnId'])
+     && resource.data.get('lastStockReturnId','')!=id
+     && receipt.uid==request.auth.uid && receipt.actorUid==request.auth.uid && receipt.createdAt==request.time && receipt.orderId==id
+     && before.uid==request.auth.uid && before.status=='confirmed' && before.stockDeducted==true
+     && after.status=='cancelled' && after.stockRestored==true && after.restorationId==id
+     && request.resource.data.stock==resource.data.stock+receipt.quantities[product]
+     && validProduct(request.resource.data);
+   }
+   allow create: if admin() && validProduct(request.resource.data);
+   allow update: if (admin() && validProduct(request.resource.data)) || customerStockReturn();
    allow delete: if admin();
   }
   match /site/config {
@@ -106,11 +122,50 @@ service cloud.firestore {
      && ((old.status=='pending' && old.stockDeducted==false && next.status=='confirmed' && next.stockDeducted==true && next.confirmedAt==request.time)
       || (old.stockDeducted==true && next.stockDeducted==true && next.confirmedAt==old.confirmedAt && ((old.status=='confirmed' && next.status=='processing') || (old.status=='processing' && next.status=='delivered'))));
    }
+   function restoredAt(order,index) {
+    return order.items.size()<=index || getAfter(/databases/$(database)/documents/products/$(order.items[index].productId)).data.lastStockReturnId==orderId;
+   }
+   function validCancel() {
+    let old=resource.data;let next=request.resource.data;
+    return verified() && (admin() || old.uid==request.auth.uid)
+     && (old.status in ['pending','confirmed'] || (admin() && old.status=='processing'))
+     && next.diff(old).affectedKeys().hasOnly(['status','updatedAt','cancelledAt','cancelledBy','cancelledByRole','cancelledFrom','cancellationReason','stockRestored','stockRestoredAt','restorationId'])
+     && next.status=='cancelled' && next.updatedAt==request.time && next.cancelledAt==request.time
+     && next.cancelledBy==request.auth.uid && next.cancelledFrom==old.status
+     && next.cancelledByRole==(admin()?'admin':'customer')
+     && copy(next,'cancellationReason',500) && next.cancellationReason.size()>=3
+     && ((old.status=='pending' && old.stockDeducted==false && next.stockRestored==false && next.stockRestoredAt==null && next.restorationId==null)
+      || (old.stockDeducted==true && old.get('stockRestored',false)==false && next.stockRestored==true && next.stockRestoredAt==request.time && next.restorationId==orderId
+       && restoredAt(old,0) && restoredAt(old,1) && restoredAt(old,2) && restoredAt(old,3) && restoredAt(old,4)
+       && restoredAt(old,5) && restoredAt(old,6) && restoredAt(old,7) && restoredAt(old,8) && restoredAt(old,9)));
+   }
    allow get: if admin() || (verified() && (resource==null || resource.data.uid==request.auth.uid));
    allow list: if admin() || (verified() && resource.data.uid==request.auth.uid);
    allow create: if verified() && validNew(request.resource.data);
-   allow update: if admin() && validAdvance();
+   allow update: if (admin() && validAdvance()) || validCancel();
    allow delete: if false;
+  }
+  match /stockReturns/{orderId} {
+   function validQuantityAt(receipt,order,index) {
+    return order.items.size()<=index || receipt.quantities[order.items[index].productId]==order.items[index].quantity;
+   }
+   function validReturn() {
+    let before=get(/databases/$(database)/documents/orders/$(orderId)).data;
+    let after=getAfter(/databases/$(database)/documents/orders/$(orderId)).data;
+    let receipt=request.resource.data;
+    return request.auth!=null && request.auth.token.email_verified==true && (admin() || before.uid==request.auth.uid)
+     && receipt.keys().hasOnly(['orderId','uid','actorUid','createdAt','quantities'])
+     && receipt.orderId==orderId && receipt.uid==before.uid && receipt.actorUid==request.auth.uid && receipt.createdAt==request.time
+     && before.stockDeducted==true && before.get('stockRestored',false)==false && before.status in ['confirmed','processing']
+     && after.status=='cancelled' && after.stockRestored==true && after.restorationId==orderId
+     && receipt.quantities is map && receipt.quantities.keys().hasOnly(before.productIds) && receipt.quantities.size()==before.productIds.size()
+     && validQuantityAt(receipt,before,0) && validQuantityAt(receipt,before,1) && validQuantityAt(receipt,before,2) && validQuantityAt(receipt,before,3) && validQuantityAt(receipt,before,4)
+     && validQuantityAt(receipt,before,5) && validQuantityAt(receipt,before,6) && validQuantityAt(receipt,before,7) && validQuantityAt(receipt,before,8) && validQuantityAt(receipt,before,9);
+   }
+   allow get: if admin() || (request.auth!=null && resource.data.uid==request.auth.uid);
+   allow list: if admin();
+   allow create: if validReturn();
+   allow update,delete: if false;
   }
   match /wishlists/{uid} {
    function owner() { return request.auth != null && request.auth.uid==uid; }

@@ -8,10 +8,13 @@ import {
   type Timestamp,
 } from "firebase/firestore";
 import type { Product } from "./data";
+import type { User } from "firebase/auth";
 import {
   canAdvanceOrder,
-  ORDER_STATUSES,
+  ORDER_PROGRESS,
   stockChangesForConfirmation,
+  canCancelOrder,
+  stockChangesForCancellation,
 } from "./order-state.mjs";
 
 export type OrderCustomer = {
@@ -35,11 +38,19 @@ export type ShopOrder = {
   items: OrderItem[];
   productIds: string[];
   note: string;
-  status: "pending" | "confirmed" | "processing" | "delivered";
+  status: "pending" | "confirmed" | "processing" | "delivered" | "cancelled";
   stockDeducted: boolean;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   confirmedAt: Timestamp | null;
+  cancelledAt?: Timestamp;
+  cancelledBy?: string;
+  cancelledByRole?: "admin" | "customer";
+  cancelledFrom?: string;
+  cancellationReason?: string;
+  stockRestored?: boolean;
+  stockRestoredAt?: Timestamp | null;
+  restorationId?: string | null;
 };
 
 // Persist the attempt ID before writing. A retry of the same bag resumes a pending
@@ -153,6 +164,8 @@ export async function advanceOrder(
   id: string,
   next: ShopOrder["status"],
 ) {
+  if (next === "cancelled")
+    throw new Error("Use Cancel order to restore stock safely.");
   try {
     return await runTransaction(database, async (tx) => {
       const ref = doc(database, "orders", id);
@@ -162,7 +175,7 @@ export async function advanceOrder(
       if (
         order.stockDeducted &&
         next !== "pending" &&
-        ORDER_STATUSES.indexOf(order.status) >= ORDER_STATUSES.indexOf(next)
+        ORDER_PROGRESS.indexOf(order.status) >= ORDER_PROGRESS.indexOf(next)
       )
         return;
       if (!canAdvanceOrder(order.status, next))
@@ -216,9 +229,99 @@ export async function advanceOrder(
         if (
           value?.stockDeducted === true &&
           next !== "pending" &&
-          ORDER_STATUSES.indexOf(value.status) >= ORDER_STATUSES.indexOf(next)
+          ORDER_PROGRESS.indexOf(value.status) >= ORDER_PROGRESS.indexOf(next)
         )
           return;
+      } catch {}
+    }
+    throw error;
+  }
+}
+
+export async function cancelOrder(
+  database: Firestore,
+  id: string,
+  reason: string,
+  user: User,
+) {
+  const trimmed = reason.trim();
+  if (trimmed.length < 3 || trimmed.length > 500)
+    throw new Error(
+      "Enter a cancellation reason between 3 and 500 characters.",
+    );
+  const token = await user.getIdTokenResult();
+  const admin = token.claims.admin === true && user.emailVerified;
+  if (!user.emailVerified)
+    throw new Error("Verify your email before cancelling an order.");
+  try {
+    return await runTransaction(database, async (transaction) => {
+      const ref = doc(database, "orders", id);
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists()) throw new Error("Order no longer exists.");
+      const order = snapshot.data() as Omit<ShopOrder, "id">;
+      if (!admin && order.uid !== user.uid)
+        throw new Error("You can cancel only your own orders.");
+      if (order.status === "cancelled") return;
+      if (!canCancelOrder(order.status, admin))
+        throw new Error(
+          order.status === "delivered"
+            ? "Delivered orders cannot be cancelled. Contact the shop about a return."
+            : "This order is already processing. Please contact the shop for cancellation.",
+        );
+      const snapshots = order.stockDeducted
+        ? await Promise.all(
+            order.items.map((item) =>
+              transaction.get(doc(database, "products", item.productId)),
+            ),
+          )
+        : [];
+      const products = Object.fromEntries(
+        snapshots
+          .filter((snapshot) => snapshot.exists())
+          .map((snapshot) => [snapshot.id, snapshot.data()]),
+      );
+      const changes = stockChangesForCancellation(
+        order,
+        products as Record<string, { stock: number }>,
+      );
+      if (changes.length) {
+        transaction.set(doc(database, "stockReturns", id), {
+          orderId: id,
+          uid: order.uid,
+          actorUid: user.uid,
+          createdAt: serverTimestamp(),
+          quantities: Object.fromEntries(
+            order.items.map((item) => [item.productId, item.quantity]),
+          ),
+        });
+        for (const change of changes)
+          transaction.update(doc(database, "products", change.id), {
+            stock: change.stock,
+            lastStockReturnId: id,
+          });
+      }
+      transaction.update(ref, {
+        status: "cancelled",
+        updatedAt: serverTimestamp(),
+        cancelledAt: serverTimestamp(),
+        cancelledBy: user.uid,
+        cancelledByRole: admin ? "admin" : "customer",
+        cancelledFrom: order.status,
+        cancellationReason: trimmed,
+        stockRestored: changes.length > 0,
+        stockRestoredAt: changes.length ? serverTimestamp() : null,
+        restorationId: changes.length ? id : null,
+      });
+    });
+  } catch (error) {
+    if (
+      ["permission-denied", "aborted"].includes(
+        (error as { code?: string }).code || "",
+      )
+    ) {
+      try {
+        const current = await getDocFromServer(doc(database, "orders", id));
+        if (current.data()?.status === "cancelled") return;
       } catch {}
     }
     throw error;

@@ -1,0 +1,104 @@
+.cancel-order-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: #1f332b88;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.cancel-order-dialog {
+  background: #fcfcf8;
+  color: #2e493c;
+  border: 1px solid #dce4d3;
+  border-radius: 14px;
+  padding: 30px;
+  max-width: 530px;
+  width: 100%;
+  max-height: 90dvh;
+  overflow-y: auto;
+  box-shadow: 0 24px 80px #192c2930;
+}
+.cancel-order-dialog h2 {
+  font-size: 24px;
+  letter-spacing: -0.7px;
+  margin: 0 0 13px;
+}
+.cancel-order-dialog p {
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.cancel-order-id {
+  color: #879478;
+}
+.cancel-order-close {
+  float: right;
+}
+.cancel-order-dialog label {
+  display: block;
+  font-size: 12px;
+  margin-top: 20px;
+}
+.cancel-order-dialog textarea {
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+  padding: 12px;
+  font: inherit;
+  line-height: 1.7;
+  border: 1px solid #d5dfc9;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  resize: vertical;
+}
+.cancel-order-buttons {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+.cancel-order-error {
+  color: #a6503e !important;
+  background: #f8e9df;
+  padding: 12px;
+  border-radius: 6px;
+}
+.order-cancel-button {
+  color: #9a604c !important;
+}
+.order-cancel-summary {
+  padding: 15px;
+  background: #f7e9df;
+  border: 1px solid #edd6c7;
+  border-radius: 8px;
+  margin: 18px 0;
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.order-cancel-summary p {
+  margin: 5px 0;
+}
+.customer-order-status.cancelled,
+.cms-order-status.cancelled {
+  background: #f1dfd3;
+  color: #985b44;
+}
+@media (max-width: 600px) {
+  .cancel-order-dialog {
+    padding: 24px;
+  }
+  .cancel-order-dialog h2 {
+    font-size: 21px;
+  }
+  .cancel-order-buttons .button,
+  .cancel-order-buttons .outline-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
