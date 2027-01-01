@@ -8,7 +8,7 @@ Testing combined the production Firebase backend, the Vercel admin portal, the u
 
 | Area | Result and evidence |
 | --- | --- |
-| Build and automated tests | Production TypeScript/Vite build succeeds; 20 tests pass across registration recovery, verification feedback, order formatting, stock transitions/cancellation, profile validation and site validation. |
+| Build and automated tests | Production TypeScript/Vite build succeeds; 25 tests pass across registration recovery, verification feedback, order formatting, stock transitions/cancellation, Gujju Bro catalog filtering/policies, profile validation and site validation. |
 | Sign-in and access | Synthetic customer and verified admin logins work. Administrator actions require the admin claim. Both sessions sign out successfully. |
 | Profiles | Name, phone, address, city and PIN save successfully and appear in checkout. An early-loading edit race was found; fields now remain disabled until saved details load. |
 | My Orders | Only the signed-in customer's orders appear, newest first. Pending, Confirmed, Processing and Delivered states are displayed. Admin changes arrive live, and status persists after reload. Pagination is implemented in increments of 20; a history with more than 20 orders was not exercised. |
@@ -22,6 +22,7 @@ Testing combined the production Firebase backend, the Vercel admin portal, the u
 | Inventory | A temporary product's stock can be edited and reflected in the shop. Product edits detect stock changes that occur while the form is open. |
 | Layout | Desktop account screens and 375px mobile order cards/wishlist show no horizontal overflow. Mobile admin navigation opens and switches sections. This is a spot check, not an exhaustive device/browser matrix. |
 | Contact and policies | Phone, contact email, map address and WhatsApp links point to the configured business details. Delivery/returns modal opens. Its accessible dialog name was corrected. |
+| Gujju Bro | Catalog-based shopping chat supports budget/age/type filters, product links, account help, published policies and WhatsApp handoff. No external AI service is used, and sample/out-of-stock products are labelled honestly. |
 
 ## Cancellation release checks
 

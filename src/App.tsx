@@ -50,6 +50,7 @@ import { orderMessage, whatsappLink } from "./order.mjs";
 import type { ProfileForm } from "./profile-validation.mjs";
 import { createOrder } from "./orders";
 import { useWishlist } from "./wishlist";
+import GujjuBro from "./GujjuBro";
 import { requestVerification, lastVerificationRequest } from "./auth-emails";
 import {
   finishRegistration,
@@ -319,10 +320,11 @@ export default function App() {
   function add(p: Product) {
     if ((cart[p.id] || 0) >= p.stock) {
       notify("You have reached the available stock for this toy.");
-      return;
+      return false;
     }
     setCart((c) => ({ ...c, [p.id]: (c[p.id] || 0) + 1 }));
     notify(`${p.name} added to your bag`);
+    return true;
   }
   function toggleSaved(id: string) {
     savedWishlist
@@ -1498,6 +1500,7 @@ export default function App() {
           </section>
         </div>
       )}
+      <GujjuBro user={user} products={products} loading={loading} onAdd={add} />
     </>
   );
 }

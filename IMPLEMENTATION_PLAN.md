@@ -1,6 +1,6 @@
 # JainToyss implementation phases
 
-The feature table was discussed for phased implementation. The user subsequently paused the remaining work. This release implements cancellation only; no further phases are being started, and the remaining items below are reference backlog rather than active scope.
+The feature table was discussed for phased implementation. The user subsequently paused the remaining table work, then separately requested the Gujju Bro shopping chatbot. The active release contains cancellation and this catalog-based shopping guide. No other phases are being started; the remaining items below are reference backlog rather than active scope.
 
 | Phase | Scope | Business inputs |
 | --- | --- | --- |

@@ -1,0 +1,307 @@
+.gujju-widget {
+  position: relative;
+  z-index: 65;
+  font-family: "DM Sans", sans-serif;
+  color: #2e493c;
+}
+.gujju-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #46644d;
+  background: #2e4940;
+  color: #fff;
+  padding: 13px 18px;
+  border-radius: 40px;
+  box-shadow: 0 7px 28px #1d332b30;
+  z-index: 65;
+}
+.gujju-launcher span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.gujju-launcher i {
+  font-size: 9px;
+  font-style: normal;
+  color: #d4dfc4;
+  border-left: 1px solid #738969;
+  padding-left: 10px;
+}
+.gujju-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 90px;
+  width: 390px;
+  max-width: calc(100vw - 30px);
+  height: min(650px, calc(100dvh - 115px));
+  display: flex;
+  flex-direction: column;
+  background: #fcfcf7;
+  border: 1px solid #dce4d3;
+  border-radius: 18px;
+  box-shadow: 0 15px 65px #1b302933;
+  overflow: hidden;
+  z-index: 66;
+}
+.gujju-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #e8eedf;
+  padding: 17px 15px;
+  border-bottom: 1px solid #dbe3ce;
+  flex-shrink: 0;
+}
+.gujju-avatar {
+  width: 40px;
+  height: 40px;
+  background: #dbe5ca;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.gujju-header > div:nth-child(2) {
+  flex: 1;
+}
+.gujju-header h2 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+.gujju-header p {
+  font-size: 10px;
+  color: #7c8a71;
+  margin: 4px 0 0;
+}
+.gujju-header button {
+  display: grid;
+  place-items: center;
+  padding: 7px;
+  background: transparent;
+  color: #647958;
+  border: 0;
+  border-radius: 50%;
+}
+.gujju-header button:hover {
+  background: #dce7ce;
+}
+.gujju-messages {
+  overflow-y: auto;
+  flex: 1;
+  padding: 16px;
+  scroll-behavior: smooth;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.gujju-message {
+  max-width: 96%;
+  padding: 13px 14px;
+  border-radius: 13px;
+  margin-bottom: 13px;
+  border: 1px solid #e2e7da;
+  background: #f3f5ec;
+  overflow-wrap: anywhere;
+}
+.gujju-message > small {
+  font-size: 9px;
+  color: #839376;
+  display: block;
+  margin-bottom: 6px;
+}
+.gujju-message > p {
+  white-space: pre-line;
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 0;
+}
+.gujju-message.user {
+  background: #e3ebd7;
+  border-color: #d8e3c9;
+  margin-left: auto;
+  max-width: 85%;
+}
+.gujju-message.user > small {
+  color: #6f865b;
+}
+.gujju-product {
+  margin-top: 12px;
+  background: #fff;
+  border: 1px solid #e1e7d9;
+  border-radius: 9px;
+  padding: 10px;
+  display: flex;
+  align-items: start;
+  gap: 10px;
+}
+.gujju-product > img {
+  width: 60px;
+  height: 65px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.gujju-product > div {
+  min-width: 0;
+  flex: 1;
+}
+.gujju-product h3 {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 0 0 5px;
+}
+.gujju-product span {
+  font-size: 10px;
+}
+.gujju-product small {
+  display: block;
+  color: #8b9179;
+  font-size: 9px;
+  line-height: 1.5;
+  margin: 5px 0;
+}
+.gujju-product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.gujju-product-actions a,
+.gujju-product-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #edf2e5;
+  border: 1px solid #d6e2c8;
+  border-radius: 5px;
+  padding: 6px 7px;
+  font-size: 9px;
+  color: #516d40;
+}
+.gujju-link {
+  font-size: 10px;
+  display: inline-flex;
+  border: 1px solid #d3dec4;
+  border-radius: 20px;
+  padding: 7px 10px;
+  margin: 9px 5px 0 0;
+  color: #597147;
+  background: #f9fbf4;
+}
+.gujju-suggestions {
+  padding: 9px 12px;
+  border-top: 1px solid #e1e7d9;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.gujju-suggestions button {
+  background: #f3f6ec;
+  color: #687d55;
+  border: 1px solid #dae4cc;
+  padding: 7px 9px;
+  border-radius: 20px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.gujju-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px 8px;
+  border-top: 1px solid #e1e7d9;
+  flex-shrink: 0;
+}
+.gujju-input input {
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid #d7e2c9;
+  background: white;
+  padding: 12px;
+  border-radius: 8px;
+  color: #2e493c;
+  outline-offset: 2px;
+}
+.gujju-input button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px;
+  background: #2e4940;
+  color: white;
+}
+.gujju-input button:disabled {
+  opacity: 0.4;
+}
+.gujju-disclaimer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 8px !important;
+  line-height: 1.5;
+  color: #91a182;
+  margin: 0 !important;
+  padding: 0 10px 11px;
+}
+.gujju-notice {
+  font-size: 10px;
+  margin: 0;
+  padding: 8px 15px;
+  background: #edf2e4;
+  color: #62784e;
+}
+.gujju-unavailable {
+  font-size: 10px !important;
+  color: #9b8066;
+}
+@media (max-width: 600px) {
+  .gujju-launcher {
+    right: 15px;
+    bottom: max(15px, env(safe-area-inset-bottom));
+    padding: 12px 15px;
+    gap: 8px;
+  }
+  .gujju-launcher i {
+    display: none;
+  }
+  .gujju-launcher span {
+    font-size: 12px;
+  }
+  .gujju-panel {
+    right: 12px;
+    bottom: 79px;
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    height: min(610px, calc(100dvh - 98px));
+    border-radius: 15px;
+  }
+  .gujju-header {
+    padding: 14px 12px;
+  }
+  .gujju-messages {
+    padding: 12px;
+  }
+  .gujju-input input {
+    font-size: 16px;
+    padding: 10px;
+  }
+  .gujju-message > p {
+    font-size: 11px;
+  }
+  .gujju-disclaimer {
+    font-size: 7px !important;
+  }
+  .gujju-product > img {
+    width: 51px;
+    height: 61px;
+  }
+}

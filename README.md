@@ -46,6 +46,12 @@ Customer account navigation includes **My Orders** (`/account?view=orders`) and 
 
 Signed-in wishlists persist privately in `wishlists/{uid}` (up to 200 unique toy IDs), sync across devices and share the storefront heart controls. Guests continue saving toys in browser storage. An explicit **Import this browser’s saved toys** action preserves access to older browser favourites without automatically mixing them into another signed-in account. Wishlist cards support removal and link directly to the product dialog; unavailable/deleted toys can still be removed. Saved delivery details, wishlist entries and order statuses do not grant administrator access or confirm payment.
 
+## Gujju Bro shopping guide
+
+The storefront and account pages include a floating **Gujju Bro** chat panel. It is a catalog-based shopping guide: budget/range, age and toy-type filters are remembered within the current chat, with a reset action and quick suggestions. Responses use published product data and shop policies. Product cards link to the real product dialog; available, non-SAMPLE products can be added to the bag from the storefront chat, subject to the existing stock cap. Account pages link shoppers to My Orders/My Wishlist without exposing private order records in chat.
+
+The guide does not use an external language-model API or transmit chat messages to a third-party AI service. Conversation state is kept in memory and clears on page navigation/reload. It does not confirm payments, invent discounts/availability, issue refunds or promise delivery times. Shop-specific questions can be handed off using the configured WhatsApp number.
+
 ## Run locally
 
 Requires Node.js 20.19+ or 22.12+.

@@ -39,6 +39,7 @@ import { whatsappLink } from "./order.mjs";
 import CustomerOrders from "./CustomerOrders";
 import CustomerWishlist from "./CustomerWishlist";
 import { useWishlist } from "./wishlist";
+import GujjuBro from "./GujjuBro";
 import "./account.css";
 
 type DeliveryDetails = {
@@ -777,6 +778,7 @@ export default function AccountPage() {
           {site.email} <ArrowUpRight size={12} />
         </a>
       </footer>
+      <GujjuBro user={user} />
     </div>
   );
 }
