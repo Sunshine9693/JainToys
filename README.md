@@ -50,6 +50,8 @@ Signed-in wishlists persist privately in `wishlists/{uid}` (up to 200 unique toy
 
 The storefront and account pages include a floating **Gujju Bro** chat panel. It is a catalog-based shopping guide: budget/range, age and toy-type filters are remembered within the current chat, with a reset action and quick suggestions. Responses use published product data and shop policies. Product cards link to the real product dialog; available, non-SAMPLE products can be added to the bag from the storefront chat, subject to the existing stock cap. Account pages link shoppers to My Orders/My Wishlist without exposing private order records in chat.
 
+The guide keeps the greeting **Kem cho! Main Gujju Bro 👋** and uses English for the rest of its replies, prompts and suggestions. It understands budget/age requests in English and common Hinglish forms, including hyphenated ages such as `3-year-old`.
+
 The guide does not use an external language-model API or transmit chat messages to a third-party AI service. Conversation state is kept in memory and clears on page navigation/reload. It does not confirm payments, invent discounts/availability, issue refunds or promise delivery times. Shop-specific questions can be handed off using the configured WhatsApp number.
 
 ## Run locally

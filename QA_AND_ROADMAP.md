@@ -8,7 +8,7 @@ Testing combined the production Firebase backend, the Vercel admin portal, the u
 
 | Area | Result and evidence |
 | --- | --- |
-| Build and automated tests | Production TypeScript/Vite build succeeds; 25 tests pass across registration recovery, verification feedback, order formatting, stock transitions/cancellation, Gujju Bro catalog filtering/policies, profile validation and site validation. |
+| Build and automated tests | Production TypeScript/Vite build succeeds; 27 tests pass across registration recovery, verification feedback, order formatting, stock transitions/cancellation, Gujju Bro catalog filtering/English replies/age boundaries, profile validation and site validation. |
 | Sign-in and access | Synthetic customer and verified admin logins work. Administrator actions require the admin claim. Both sessions sign out successfully. |
 | Profiles | Name, phone, address, city and PIN save successfully and appear in checkout. An early-loading edit race was found; fields now remain disabled until saved details load. |
 | My Orders | Only the signed-in customer's orders appear, newest first. Pending, Confirmed, Processing and Delivered states are displayed. Admin changes arrive live, and status persists after reload. Pagination is implemented in increments of 20; a history with more than 20 orders was not exercised. |
@@ -23,6 +23,7 @@ Testing combined the production Firebase backend, the Vercel admin portal, the u
 | Layout | Desktop account screens and 375px mobile order cards/wishlist show no horizontal overflow. Mobile admin navigation opens and switches sections. This is a spot check, not an exhaustive device/browser matrix. |
 | Contact and policies | Phone, contact email, map address and WhatsApp links point to the configured business details. Delivery/returns modal opens. Its accessible dialog name was corrected. |
 | Gujju Bro | Catalog-based shopping chat supports budget/age/type filters, product links, account help, published policies and WhatsApp handoff. No external AI service is used, and sample/out-of-stock products are labelled honestly. |
+| Gujju Bro budget/age recheck | Seven live-catalog cases passed: learning toys under ₹1000 at age 3 → Wonder Blocks Set ₹899; the same at age 2 → no match; wooden toys under ₹700 at age 2 → Little Rainbow Stacker ₹649; at age 4 → no match; soft toys under ₹700 at age 2 → Cuddle Bunny ₹599; under ₹500 → no soft-toy match; general budget ₹500 → Baby’s First Friend ₹499. These are SAMPLE/out-of-stock listings. Greeting remains Hinglish; conversation is English. |
 
 ## Cancellation release checks
 

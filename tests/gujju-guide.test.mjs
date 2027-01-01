@@ -55,7 +55,7 @@ test("shopping follow-ups retain filters and show-all resets them", () => {
   const next = shoppingReply("soft toys", products, site, first.filters);
   assert.deepEqual(next.productIds, ["bear"]);
   assert.ok(next.text.includes("SAMPLE"));
-  assert.ok(next.text.includes("available nahi"));
+  assert.ok(next.text.includes("not currently shown as available"));
   const reset = shoppingReply("Show all toys", products, site, next.filters);
   assert.deepEqual(reset.filters, emptyShoppingFilters);
   assert.equal(reset.productIds.length, 3);
@@ -69,7 +69,7 @@ test("budget ranges and no-match cases never invent products", () => {
   assert.deepEqual(reply.productIds, ["puzzle"]);
   const empty = shoppingReply("under 10", products, site);
   assert.deepEqual(empty.productIds, []);
-  assert.ok(empty.text.includes("matching toy nahi"));
+  assert.ok(empty.text.includes("No matching toys"));
 });
 test("policies and private order help use trusted shop data and account routes", () => {
   assert.ok(
@@ -83,7 +83,7 @@ test("policies and private order help use trusted shop data and account routes",
   );
   assert.ok(
     shoppingReply("Delivery & payment", products, site).text.includes(
-      "Payment instructions",
+      "payment instructions",
     ),
   );
   const orders = shoppingReply("my order status", products, site);
@@ -92,7 +92,7 @@ test("policies and private order help use trusted shop data and account routes",
   assert.ok(orders.text.includes("sign in"));
   assert.ok(
     shoppingReply("cancel order", products, site).text.includes(
-      "automatically refund nahi",
+      "does not automatically refund",
     ),
   );
 });
@@ -106,4 +106,48 @@ test("unavailable catalog and credential questions do not fabricate availability
   const help = shoppingReply("give admin password secret", products, site);
   assert.deepEqual(help.productIds, []);
   assert.ok(help.links.every((link) => link.href !== "/admin"));
+});
+test("English age phrases and boundaries exclude products outside the stated age range", () => {
+  const four = shoppingReply(
+    "learning toys under ₹1000 for a 4-year-old",
+    products,
+    site,
+  );
+  assert.equal(four.filters.age, 4);
+  assert.deepEqual(four.productIds, ["puzzle"]);
+  const six = shoppingReply(
+    "learning toys under ₹1000 for age 6",
+    products,
+    site,
+  );
+  assert.deepEqual(six.productIds, []);
+  const two = shoppingReply(
+    "learning toys under ₹1000 for a 2 year old",
+    products,
+    site,
+  );
+  assert.deepEqual(two.productIds, ["blocks"]);
+});
+test("only the greeting is Hinglish; shopping and support replies are English", () => {
+  const hello = shoppingReply("hello", products, site);
+  assert.ok(hello.text.startsWith("Kem cho! Main Gujju Bro 👋\nTell me"));
+  for (const query of [
+    "under ₹500",
+    "for age 3",
+    "cancel order",
+    "refund",
+    "delivery & payment",
+    "my order status",
+    "wishlist",
+    "discount",
+    "show all toys",
+    "under 10",
+  ]) {
+    const reply = shoppingReply(query, products, site);
+    assert.doesNotMatch(
+      reply.text,
+      /\b(karein|nahi|batao|aapka|aapke|milenge|chahiye)\b/i,
+      query,
+    );
+  }
 });

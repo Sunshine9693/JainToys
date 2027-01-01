@@ -24,7 +24,7 @@ type Message = {
 const welcome: Message = {
   id: 0,
   from: "bot",
-  text: "Kem cho! Main Gujju Bro 👋 Budget, age ya toy type batao. Chalo ek happy little favourite dhoondhte hain!",
+  text: "Kem cho! Main Gujju Bro 👋\nTell me your budget, the child's age or the type of toy you are looking for. Let's find a little favourite!",
 };
 export default function GujjuBro({
   user = null,
@@ -242,8 +242,8 @@ export default function GujjuBro({
           </div>
           <div className="gujju-suggestions" aria-label="Shopping suggestions">
             {[
-              "₹500 ke andar",
-              "3 saal ke liye",
+              "Under ₹500",
+              "For age 3",
               "Soft toys",
               "Show all toys",
               "My orders",
@@ -266,7 +266,7 @@ export default function GujjuBro({
               value={input}
               onChange={(event) => setInput(event.target.value)}
               maxLength={500}
-              placeholder="Budget, age, ya toy type…"
+              placeholder="Your budget, age or toy type…"
               autoComplete="off"
             />
             <button

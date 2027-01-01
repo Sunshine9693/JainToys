@@ -37,43 +37,43 @@ export function shoppingReply(
   const support = { label: "Chat with the shop", href: "whatsapp" };
   if (/cancel|रद्द/.test(text))
     return reply(
-      "Pending aur Confirmed order aap My Orders se cancel kar sakte ho. Processing order ke liye shop se baat karein. Delivered orders ke returns alag handle hote hain. Cancellation se payment automatically refund nahi hota.",
+      "You can cancel Pending and Confirmed orders from My Orders. Contact the shop to cancel a Processing order. Delivered orders require a separate returns process. Cancellation does not automatically refund a payment.",
       [{ label: "My Orders", href: "/account?view=orders" }, support],
     );
   if (/return|refund|वापसी/.test(text))
     return reply(
       site.returnPolicy +
-        "\nRefund ya eligibility ke liye shop se confirm karein.",
+        "\nPlease confirm refund arrangements and eligibility with the shop.",
       [support],
     );
   if (/forgot|reset|password|otp|secret|token|api.?key/.test(text))
     return reply(
-      "Account aur password-reset help My Profile ke secure login page par mil jayegi. Main passwords ya OTP nahi leta.",
+      "Use the secure My Profile page for account and password-reset help. I do not ask for passwords or one-time codes.",
       [{ label: "My Profile", href: "/account" }],
     );
   if (/deliver|shipping|courier|pincode|pin code|डिलीवरी/.test(text))
     return reply(
       site.deliveryPolicy +
         (/payment|\bpay\b/.test(text)
-          ? "\nPayment instructions shop WhatsApp par confirm karegi; website status payment receipt nahi hai."
+          ? "\nThe shop will confirm payment instructions on WhatsApp. An order status is not a payment receipt."
           : ""),
       [support],
     );
   if (/payment|\bpay\b|upi|card|cash|\bcod\b|पेमेंट/.test(text))
     return reply(
-      "Payment shop ke saath WhatsApp par coordinate hota hai. Availability, delivery charges aur payment instructions pehle shop se confirm karein. Website order status payment receipt nahi hai.",
+      "Payments are coordinated with the shop on WhatsApp. Please confirm availability, delivery charges and payment instructions before paying. An order status is not a payment receipt.",
       [support],
     );
   if (/order|tracking|status|ऑर्डर/.test(text))
     return reply(
       signedIn
-        ? "Apne orders ka live status My Orders mein dekhein: Pending, Confirmed, Processing, Delivered ya Cancelled. Kisi specific order ki help ke liye uska order ID shop ko bhejein."
-        : "Apne account mein sign in karke My Orders se order status dekh sakte ho. Main kisi doosre customer ki details nahi dikhata.",
+        ? "View your live order status in My Orders: Pending, Confirmed, Processing, Delivered or Cancelled. Share the order ID with the shop if you need help with a specific order."
+        : "Please sign in to view your order status in My Orders. I do not display another customer's private details.",
       [{ label: "My Orders", href: "/account?view=orders" }],
     );
   if (/wish|favour|favorite|save toy/.test(text))
     return reply(
-      "Product ke heart par tap karke favourite save karein. Login ke baad My Wishlist aapke account ke saath sync hoti hai; guest favourites isi browser mein rehte hain.",
+      "Tap the heart on a product to save it. My Wishlist syncs with your account when you sign in. Guest favourites stay in this browser.",
       [{ label: "My Wishlist", href: "/account?view=wishlist" }],
     );
   if (
@@ -85,12 +85,12 @@ export function shoppingReply(
     );
   if (/coupon|discount|offer/.test(text))
     return reply(
-      "Current selling price har toy ke card par hai. Extra discount ya special offer ke liye shop se confirm kar lo; main koi coupon ya discount invent nahi karta.",
+      "Each toy's card shows its current selling price. Please check with the shop for additional discounts or special offers; I cannot promise an unlisted offer.",
       [support],
     );
   if (/^(hi|hello|hey|hii|namaste|kem cho|help|gujju bro)[!. ]*$/.test(text))
     return reply(
-      "Kem cho! Main Gujju Bro, aapka shopping guide. Budget, bachche ki age, ya toy type batao—jaise ‘₹1000 ke andar learning toys, 3 saal ke liye’. Main current catalog se help karunga.",
+      "Kem cho! Main Gujju Bro 👋\nTell me your budget, the child's age or the type of toy you want—for example, ‘Learning toys under ₹1000 for a 3-year-old’. I will help you explore the current catalog.",
     );
   if (/show all|all toys|sab toys|reset|start over|naya search/.test(text))
     filters = { ...emptyShoppingFilters };
@@ -115,7 +115,7 @@ export function shoppingReply(
     filters.maxPrice = Math.max(Number(range[1]), Number(range[2]));
   }
   const age =
-    text.match(/(\d{1,2})\s*(?:year|yrs?|saal|sal|साल)/) ||
+    text.match(/(\d{1,2})\s*[-–]?\s*(?:year|yrs?|saal|sal|साल)/) ||
     text.match(/(?:age|aged|umar)\s*(\d{1,2})/);
   if (age) filters.age = Number(age[1]);
   const category = aliases.find(([pattern]) => pattern.test(text));
@@ -127,7 +127,7 @@ export function shoppingReply(
     filters.category = exactCategory.category.toLowerCase();
   if (!catalogReady)
     return reply(
-      "Catalog abhi load nahi ho paya. Thodi der mein dobara try karein, ya current toys ke liye shop se WhatsApp par poochhein.",
+      "The catalog has not loaded yet. Please try again shortly, or ask the shop about current toys on WhatsApp.",
       [support],
     );
   const tokens = text
@@ -195,17 +195,17 @@ export function shoppingReply(
     .join(" · ");
   if (!matches.length)
     return reply(
-      `${constraints ? constraints + "\n" : ""}Is selection mein matching toy nahi mila. ‘Show all toys’ bolkar filters reset kar sakte ho, ya budget/type badal kar try karein.`,
+      `${constraints ? constraints + "\n" : ""}No matching toys were found for these filters. Try a different budget or toy type, or choose ‘Show all toys’ to reset your filters.`,
       [{ label: "Browse all toys", href: "/#shop" }, support],
     );
   const stocked = matches.some(
     (product) => product.stock > 0 && product.badge !== "SAMPLE",
   );
   const disclaimer = matches.some((product) => product.badge === "SAMPLE")
-    ? "SAMPLE listings preview ke liye hain; real product/availability shop se confirm karein."
+    ? "SAMPLE listings are for preview only. Please confirm actual products and availability with the shop."
     : "";
   return reply(
-    `${constraints ? constraints + "\n" : ""}${stocked ? "Ye current catalog ke kuch matching options hain. Product ka age label aur details zaroor check kar lena." : "Matching options mile, lekin ye abhi order ke liye available nahi dikh rahe. Real availability shop se confirm karein."}${disclaimer ? "\n" + disclaimer : ""}`,
+    `${constraints ? constraints + "\n" : ""}${stocked ? "Here are some matching options from the current catalog. Please check each product's age label and details." : "I found matching options, but they are not currently shown as available to order. Please confirm actual availability with the shop."}${disclaimer ? "\n" + disclaimer : ""}`,
     stocked ? [] : [support],
     matches.map((product) => product.id),
   );
