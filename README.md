@@ -56,7 +56,7 @@ Without Firebase configuration the shop displays a clearly labelled sample catal
 
 1. Create a Firebase project and register a Web app in Project Settings. Copy the web config values into `.env.local` using the variable names in `.env.example`. These are Firebase client identifiers, not Admin SDK credentials. Restart the dev server after editing.
 2. Enable **Authentication → Sign-in method → Email/Password**. Configure password policy and verification/reset email templates. Add localhost and your deployment domain under Authorized domains.
-3. Create a **Cloud Firestore** database. Deploy the included rules before using the store. They allow public product reads and restrict catalog and site writes to verified administrators with the `admin: true` custom claim. Each signed-in customer may access only their own private profile. Verified customers can create validated pending orders and read individual orders they own; only verified administrators can list orders and advance their status. All other collections are denied.
+3. Create a **Cloud Firestore** database. Deploy the included rules before using the store. They allow public product reads and restrict catalog and site writes to verified administrators with the `admin: true` custom claim. Each signed-in customer may access only their own private profile. Verified customers can create validated pending orders and read individual orders they own; customers can query only their own orders, while unfiltered order listing and status updates require a verified administrator. All other collections are denied.
 4. Register your own account in the site, open the verification email, then click **I've verified my email** in My account.
 5. Grant your account the admin custom claim using the Firebase Admin SDK in a trusted server environment. Never ship service-account credentials or grant custom claims from frontend code. Example in a separate trusted Node environment with `firebase-admin` installed and Application Default Credentials configured:
 
@@ -99,7 +99,7 @@ npx firebase-tools use --add
 npx firebase-tools deploy --only firestore:rules,hosting
 ```
 
-Production Firebase environment variables and the default project alias are configured. Hosting rewrites and security headers are included in `firebase.json`. Build with `npm run build`, then publish with `firebase deploy --only firestore:rules,hosting`. Before taking orders, verify real inbox delivery, finish the admin's password setup and replace sample listings with real inventory.
+Production Firebase environment variables and the default project alias are configured. Hosting rewrites and security headers are included in `firebase.json`. Build with `npm run build`, then publish with `firebase deploy --only firestore,hosting`. Before taking orders, verify real inbox delivery, finish the admin's password setup and replace sample listings with real inventory.
 
 ## Artwork
 
