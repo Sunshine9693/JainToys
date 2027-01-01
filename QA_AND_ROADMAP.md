@@ -8,7 +8,7 @@ Testing combined the production Firebase backend, the Vercel admin portal, the u
 
 | Area | Result and evidence |
 | --- | --- |
-| Build and automated tests | Production TypeScript/Vite build succeeds; 17 tests pass across registration recovery, verification feedback, order formatting, stock transitions, profile validation and site validation. |
+| Build and automated tests | Production TypeScript/Vite build succeeds; 20 tests pass across registration recovery, verification feedback, order formatting, stock transitions/cancellation, profile validation and site validation. |
 | Sign-in and access | Synthetic customer and verified admin logins work. Administrator actions require the admin claim. Both sessions sign out successfully. |
 | Profiles | Name, phone, address, city and PIN save successfully and appear in checkout. An early-loading edit race was found; fields now remain disabled until saved details load. |
 | My Orders | Only the signed-in customer's orders appear, newest first. Pending, Confirmed, Processing and Delivered states are displayed. Admin changes arrive live, and status persists after reload. Pagination is implemented in increments of 20; a history with more than 20 orders was not exercised. |
@@ -22,6 +22,10 @@ Testing combined the production Firebase backend, the Vercel admin portal, the u
 | Inventory | A temporary product's stock can be edited and reflected in the shop. Product edits detect stock changes that occur while the form is open. |
 | Layout | Desktop account screens and 375px mobile order cards/wishlist show no horizontal overflow. Mobile admin navigation opens and switches sections. This is a spot check, not an exhaustive device/browser matrix. |
 | Contact and policies | Phone, contact email, map address and WhatsApp links point to the configured business details. Delivery/returns modal opens. Its accessible dialog name was corrected. |
+
+## Cancellation release checks
+
+Customer/admin cancellation was tested against the production rules, including pending orders without stock changes, concurrent repeated cancellation, confirmation-versus-cancellation races, fabricated stock quantities, other-owner access, processing/delivered cutoffs and a 10-product restoration. UI smoke checks cover the customer and admin portals. Temporary cancellation receipts are removed with the test fixtures.
 
 ## Current limits and launch work
 
@@ -39,7 +43,7 @@ This is a practical roadmap, not a promise that every item is scheduled. My Orde
 
 ### Priority 1: order operations and launch readiness
 
-1. Cancellation/rejection with a reason and exactly-once stock restoration when an already-confirmed order is cancelled.
+1. Cancellation with a reason and exactly-once stock restoration is implemented. Formal rejection/returns workflows remain a future extension.
 2. Expiry/archive for abandoned pending requests, plus an admin action for orders received directly on WhatsApp or in the shop.
 3. Separate payment state: unpaid, awaiting verification, paid, partially refunded and refunded, with an admin audit trail.
 4. Optional online payment flow with server-verified callbacks, idempotent processing and payment/order reconciliation.
@@ -76,4 +80,4 @@ This is a practical roadmap, not a promise that every item is scheduled. My Orde
 29. Branded transactional email configuration and monitoring for verification/reset delivery problems.
 30. Optional installable PWA, offline catalog browsing and carefully scoped opt-in notifications.
 
-Suggested next sequence: real inventory and shop policies → cancellation/stock restoration → payment-state tracking → delivery tracking and notifications.
+Cancellation/stock restoration is implemented. Further roadmap work is paused at the user's request; no online payments, expiry, shipping charges, invoice, refund or gift-wrap features are being added in this release.
