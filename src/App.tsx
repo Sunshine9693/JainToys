@@ -49,6 +49,7 @@ import BrandMark from "./BrandMark";
 import { orderMessage, whatsappLink } from "./order.mjs";
 import type { ProfileForm } from "./profile-validation.mjs";
 import { createOrder } from "./orders";
+import { useWishlist } from "./wishlist";
 import { requestVerification, lastVerificationRequest } from "./auth-emails";
 import {
   finishRegistration,
@@ -132,10 +133,9 @@ export default function App() {
   const [cart, setCart] = useState<Record<string, number>>(() =>
     read("jaintoys-cart", {}),
   );
-  const [saved, setSaved] = useState<string[]>(() =>
-    read("jaintoys-saved", []),
-  );
   const [user, setUser] = useState<User | null>(null);
+  const savedWishlist = useWishlist(user);
+  const saved = savedWishlist.ids;
   const [orderProfile, setOrderProfile] = useState<{
     uid: string;
     details: Omit<ProfileForm, "displayName">;
@@ -162,6 +162,7 @@ export default function App() {
     new URLSearchParams(window.location.search).has("saved"),
   );
   const closeButton = useRef<HTMLButtonElement>(null);
+  const productLinkHandled = useRef(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -171,11 +172,18 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToast(""), 4500);
   }
   useEffect(() => {
+    if (loading || productLinkHandled.current) return;
+    const id = new URLSearchParams(window.location.search).get("product");
+    productLinkHandled.current = true;
+    if (id) {
+      const product = products.find((product) => product.id === id);
+      if (product) setSelected(product);
+      else notify("This toy is no longer available.");
+    }
+  }, [products, loading]);
+  useEffect(() => {
     localStorage.setItem("jaintoys-cart", JSON.stringify(cart));
   }, [cart]);
-  useEffect(() => {
-    localStorage.setItem("jaintoys-saved", JSON.stringify(saved));
-  }, [saved]);
   useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, (u) => {
@@ -317,7 +325,15 @@ export default function App() {
     notify(`${p.name} added to your bag`);
   }
   function toggleSaved(id: string) {
-    setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+    savedWishlist
+      .toggle(id)
+      .catch((error) =>
+        notify(
+          error instanceof Error
+            ? error.message
+            : "Could not update your wishlist. Please retry.",
+        ),
+      );
   }
   function open(p: Panel) {
     if (p === "admin") {
@@ -758,6 +774,7 @@ export default function App() {
                   <button
                     className={`favourite ${saved.includes(p.id) ? "is-saved" : ""}`}
                     aria-label={`${saved.includes(p.id) ? "Remove" : "Save"} ${p.name}`}
+                    disabled={!savedWishlist.ready || savedWishlist.busy}
                     onClick={() => toggleSaved(p.id)}
                   >
                     <Heart
@@ -799,28 +816,47 @@ export default function App() {
           {loading && (
             <div className="empty-state">Finding little favourites…</div>
           )}
-          {!loading && !visible.length && (
-            <div className="empty-state">
-              <Sparkles />
-              <h3>No toys here just yet</h3>
-              <p>
-                {wishlist
-                  ? "Tap the heart on a toy to save it here."
-                  : "Try another category or search. New toys will appear here once added by the admin."}
-              </p>
-              <button
-                className="button"
-                onClick={() => {
-                  setCategory("All toys");
-                  setAge("All ages");
-                  setQuery("");
-                  setWishlist(false);
-                }}
-              >
-                Explore all toys <ArrowRight size={16} />
-              </button>
+          {wishlist && !savedWishlist.ready && (
+            <div
+              className="empty-state"
+              role={savedWishlist.error ? "alert" : "status"}
+            >
+              <Heart />
+              <p>{savedWishlist.error || "Loading your wishlist…"}</p>
+              {savedWishlist.error && (
+                <button
+                  className="outline-button"
+                  onClick={savedWishlist.retry}
+                >
+                  Retry wishlist
+                </button>
+              )}
             </div>
           )}
+          {!loading &&
+            !visible.length &&
+            (!wishlist || savedWishlist.ready) && (
+              <div className="empty-state">
+                <Sparkles />
+                <h3>No toys here just yet</h3>
+                <p>
+                  {wishlist
+                    ? "Tap the heart on a toy to save it here."
+                    : "Try another category or search. New toys will appear here once added by the admin."}
+                </p>
+                <button
+                  className="button"
+                  onClick={() => {
+                    setCategory("All toys");
+                    setAge("All ages");
+                    setQuery("");
+                    setWishlist(false);
+                  }}
+                >
+                  Explore all toys <ArrowRight size={16} />
+                </button>
+              </div>
+            )}
           <div className="browse-more">
             <span>A little something for every little someone.</span>
             <button
@@ -992,7 +1028,9 @@ export default function App() {
                     ? "Shopping bag"
                     : panel === "admin"
                       ? "Admin portal"
-                      : "My account"
+                      : panel === "policies"
+                        ? "Delivery & returns"
+                        : "My account"
             }
           >
             <button

@@ -107,10 +107,20 @@ service cloud.firestore {
       || (old.stockDeducted==true && next.stockDeducted==true && next.confirmedAt==old.confirmedAt && ((old.status=='confirmed' && next.status=='processing') || (old.status=='processing' && next.status=='delivered'))));
    }
    allow get: if admin() || (verified() && (resource==null || resource.data.uid==request.auth.uid));
-   allow list: if admin();
+   allow list: if admin() || (verified() && resource.data.uid==request.auth.uid);
    allow create: if verified() && validNew(request.resource.data);
    allow update: if admin() && validAdvance();
    allow delete: if false;
+  }
+  match /wishlists/{uid} {
+   function owner() { return request.auth != null && request.auth.uid==uid; }
+   allow get: if owner();
+   allow list: if false;
+   allow create,update: if owner() && request.resource.data.keys().hasOnly(['productIds','updatedAt'])
+    && request.resource.data.productIds is list && request.resource.data.productIds.size()<=200
+    && request.resource.data.productIds.toSet().size()==request.resource.data.productIds.size()
+    && request.resource.data.updatedAt==request.time;
+   allow delete: if owner();
   }
   match /profiles/{uid} {
    function owner() { return request.auth != null && request.auth.uid == uid; }

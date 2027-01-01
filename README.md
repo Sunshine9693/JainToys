@@ -36,6 +36,10 @@ Upload JPG, PNG or WebP files (up to 15 MB) through any image picker or the imag
 
 The account page at `/account` (also `/profile`) supports sign-in, password-reset requests, verification resend and refresh, editable full name, phone, delivery address, city and PIN. Names are managed in Firebase Authentication; delivery details are stored in `profiles/{uid}` with owner-only get/write access and no collection listing. Profile fields cannot grant administrator access. Passwords remain managed by Firebase Authentication and are never stored in profile documents. The shopping bag previews the signed-in customer's saved contact and delivery details and includes them automatically in the WhatsApp order draft. Profile loading failures must be retried before checkout so saved details are not silently omitted. Missing optional details can be added through the profile link. Saved delivery details do not place an order; checkout and payment remain coordinated on WhatsApp.
 
+Customer account navigation includes **My Orders** (`/account?view=orders`) and **My Wishlist** (`/account?view=wishlist`). Orders are queried by the signed-in UID, newest first, with live status updates and 20-order increments for older history. Customers cannot query another UID or list all orders. Deploy `firestore.indexes.json` together with the rules before using this query; the `orders` index on UID and creation date must finish building.
+
+Signed-in wishlists persist privately in `wishlists/{uid}` (up to 200 unique toy IDs), sync across devices and share the storefront heart controls. Guests continue saving toys in browser storage. An explicit **Import this browser’s saved toys** action preserves access to older browser favourites without automatically mixing them into another signed-in account. Wishlist cards support removal and link directly to the product dialog; unavailable/deleted toys can still be removed. Saved delivery details, wishlist entries and order statuses do not grant administrator access or confirm payment.
+
 ## Run locally
 
 Requires Node.js 20.19+ or 22.12+.
@@ -83,7 +87,7 @@ Checkout saves a validated **pending** order in `orders/{id}` before opening Wha
 
 In **Admin → Orders & fulfilment**, match the request ID to the WhatsApp conversation and check payment/delivery arrangements. **Confirm order → Confirm & deduct stock** updates all product quantities and the order atomically. Confirmation fails entirely if any item is missing or has insufficient stock. Concurrent and repeated confirmations cannot deduct twice or oversell. Progress through **Confirmed → Processing → Delivered**; later transitions never deduct stock again. Product editors detect concurrent stock changes before saving. Latest 100 requests are shown with status/search filters.
 
-A saved request does not prove that the customer sent a WhatsApp message or paid. Pending orders do not reserve stock. The site does not charge cards, confirm payments or receive a WhatsApp payment callback. Existing conversations from before order persistence have no dashboard record. Customers can read their own order by ID; order collection listing and fulfilment actions are administrator-only. Order records cannot be deleted through the client.
+A saved request does not prove that the customer sent a WhatsApp message or paid. Pending orders do not reserve stock. The site does not charge cards, confirm payments or receive a WhatsApp payment callback. Existing conversations from before order persistence have no dashboard record. Customers can read their own order by ID; order collection queries require an owner UID filter for customers; unfiltered listing and fulfilment actions are administrator-only. Order records cannot be deleted through the client.
 
 ## Verify and deploy
 

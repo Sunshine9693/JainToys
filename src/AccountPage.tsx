@@ -25,6 +25,7 @@ import {
   Save,
   ShieldCheck,
   ShoppingBag,
+  Package,
   UserRound,
 } from "lucide-react";
 import { auth, db } from "./firebase";
@@ -35,6 +36,9 @@ import { lastVerificationRequest, requestVerification } from "./auth-emails";
 import { verificationError, verificationWait } from "./email-status.mjs";
 import { validateProfile, type ProfileForm } from "./profile-validation.mjs";
 import { whatsappLink } from "./order.mjs";
+import CustomerOrders from "./CustomerOrders";
+import CustomerWishlist from "./CustomerWishlist";
+import { useWishlist } from "./wishlist";
 import "./account.css";
 
 type DeliveryDetails = {
@@ -98,9 +102,15 @@ export default function AccountPage() {
   const [cooldown, setCooldown] = useState(0);
   const returningFromEmail = useRef(false);
   const user = session.user;
+  const wishlist = useWishlist(user);
+  const requestedView = new URLSearchParams(window.location.search).get("view");
+  const view =
+    requestedView === "orders" || requestedView === "wishlist"
+      ? requestedView
+      : "profile";
   useEffect(() => {
-    document.title = `My account | ${site.brandName}`;
-  }, [site.brandName]);
+    document.title = `${view === "orders" ? "My orders" : view === "wishlist" ? "My wishlist" : "My account"} | ${site.brandName}`;
+  }, [site.brandName, view]);
   useEffect(() => {
     if (!auth) return;
     let active = true;
@@ -430,10 +440,20 @@ export default function AccountPage() {
             <div>
               <div className="eyebrow">YOUR LITTLE CORNER</div>
               <h1>
-                Hello, {user.displayName?.trim().split(" ")[0] || "friend"}
+                {view === "orders"
+                  ? "My orders"
+                  : view === "wishlist"
+                    ? "My wishlist"
+                    : `Hello, ${user.displayName?.trim().split(" ")[0] || "friend"}`}
                 <span>.</span>
               </h1>
-              <p>A happy little place to keep everything up to date.</p>
+              <p>
+                {view === "orders"
+                  ? "Follow every little delivery, from request to doorstep."
+                  : view === "wishlist"
+                    ? "All the little things you love, in one place."
+                    : "A happy little place to keep everything up to date."}
+              </p>
             </div>
             <button
               className="outline-button"
@@ -472,16 +492,28 @@ export default function AccountPage() {
                 )}
               </section>
               <section className="account-side-links">
-                <a className="active" href="#personal-details">
+                <a
+                  className={view === "profile" ? "active" : ""}
+                  href="/account"
+                >
                   <UserRound size={17} /> My profile <ArrowRight size={14} />
+                </a>
+                <a
+                  className={view === "orders" ? "active" : ""}
+                  href="/account?view=orders"
+                >
+                  <Package size={17} /> My orders <ArrowRight size={14} />
                 </a>
                 <a href="/?bag=1">
                   <ShoppingBag size={17} /> My shopping bag{" "}
                   <span>{localCount("jaintoys-cart")}</span>
                 </a>
-                <a href="/?saved=1">
-                  <Heart size={17} /> Saved favourites{" "}
-                  <span>{localCount("jaintoys-saved")}</span>
+                <a
+                  className={view === "wishlist" ? "active" : ""}
+                  href="/account?view=wishlist"
+                >
+                  <Heart size={17} /> My wishlist{" "}
+                  <span>{wishlist.ready ? wishlist.ids.length : "…"}</span>
                 </a>
                 {session.admin && (
                   <a href="/admin">
@@ -510,206 +542,229 @@ export default function AccountPage() {
               </section>
             </aside>
             <div className="account-main">
-              {feedback}
-              {!user.emailVerified && (
-                <section className="account-verification-card">
-                  <div className="account-icon">
-                    <Mail size={23} />
-                  </div>
-                  <div>
-                    <h2>One small step to go.</h2>
-                    <p>
-                      Verify <strong>{user.email}</strong> to place orders.
-                      Check Inbox, Spam and Promotions for the verification
-                      email.
-                    </p>
-                    <div className="account-button-row">
+              {view === "orders" ? (
+                <CustomerOrders
+                  key={user.uid}
+                  uid={user.uid}
+                  verified={user.emailVerified}
+                />
+              ) : view === "wishlist" ? (
+                <CustomerWishlist key={user.uid} wishlist={wishlist} />
+              ) : (
+                <>
+                  {feedback}
+                  {!user.emailVerified && (
+                    <section className="account-verification-card">
+                      <div className="account-icon">
+                        <Mail size={23} />
+                      </div>
+                      <div>
+                        <h2>One small step to go.</h2>
+                        <p>
+                          Verify <strong>{user.email}</strong> to place orders.
+                          Check Inbox, Spam and Promotions for the verification
+                          email.
+                        </p>
+                        <div className="account-button-row">
+                          <button
+                            className="button"
+                            disabled={busy || cooldown > 0}
+                            onClick={resend}
+                          >
+                            <Mail size={15} />
+                            {cooldown
+                              ? `Resend in ${cooldown}s`
+                              : "Resend verification email"}
+                          </button>
+                          <button
+                            className="outline-button"
+                            disabled={busy}
+                            onClick={refreshVerification}
+                          >
+                            I’ve verified my email <Check size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    </section>
+                  )}
+                  <form
+                    className="account-card"
+                    id="personal-details"
+                    onSubmit={saveProfile}
+                  >
+                    <div className="account-card-title">
+                      <div>
+                        <h2>Personal details</h2>
+                        <p>A little about you, so we can help you better.</p>
+                      </div>
+                      <UserRound size={21} />
+                    </div>
+                    {profileError && (
+                      <div className="account-notice error" role="alert">
+                        {profileError}
+                      </div>
+                    )}
+                    {!profileReady && !profileError && (
+                      <p className="account-profile-loading" role="status">
+                        Loading your saved details…
+                      </p>
+                    )}
+                    <div className="account-form-grid">
+                      <label>
+                        Full name
+                        <input
+                          name="displayName"
+                          disabled={!profileReady || busy}
+                          autoComplete="name"
+                          required
+                          maxLength={80}
+                          value={form.displayName}
+                          onChange={(e) => edit("displayName", e.target.value)}
+                          placeholder="Your full name"
+                        />
+                      </label>
+                      <label>
+                        Phone number
+                        <input
+                          name="phone"
+                          disabled={!profileReady || busy}
+                          type="tel"
+                          autoComplete="tel"
+                          maxLength={20}
+                          value={form.phone}
+                          onChange={(e) => edit("phone", e.target.value)}
+                          placeholder="e.g. +91 98765 43210"
+                        />
+                      </label>
+                    </div>
+                    <label>
+                      Email address
+                      <div className="account-email-field">
+                        <Mail size={16} />
+                        <input
+                          value={user.email || ""}
+                          readOnly
+                          type="email"
+                          aria-label="Account email"
+                        />
+                        <LockKeyhole size={14} />
+                      </div>
+                      <small>
+                        Your email is used for secure sign-in and verification.
+                      </small>
+                    </label>
+                    <div className="account-form-divider" />
+                    <div className="account-card-title delivery">
+                      <div>
+                        <h2>Delivery details</h2>
+                        <p>Save an address for your next little delivery.</p>
+                      </div>
+                      <MapPin size={21} />
+                    </div>
+                    <label>
+                      Delivery address
+                      <textarea
+                        name="address"
+                        disabled={!profileReady || busy}
+                        autoComplete="street-address"
+                        maxLength={1000}
+                        value={form.address}
+                        onChange={(e) => edit("address", e.target.value)}
+                        placeholder="House / flat number, street, area and landmark"
+                        rows={3}
+                      />
+                    </label>
+                    <div className="account-form-grid">
+                      <label>
+                        City
+                        <input
+                          name="city"
+                          disabled={!profileReady || busy}
+                          autoComplete="address-level2"
+                          maxLength={100}
+                          value={form.city}
+                          onChange={(e) => edit("city", e.target.value)}
+                          placeholder="Your city"
+                        />
+                      </label>
+                      <label>
+                        PIN code
+                        <input
+                          name="postalCode"
+                          disabled={!profileReady || busy}
+                          autoComplete="postal-code"
+                          inputMode="numeric"
+                          maxLength={6}
+                          pattern="[0-9]{6}"
+                          value={form.postalCode}
+                          onChange={(e) => edit("postalCode", e.target.value)}
+                          placeholder="6-digit PIN code"
+                        />
+                      </label>
+                    </div>
+                    <div className="account-save-row">
+                      <span>
+                        <LockKeyhole size={13} /> Your delivery details are
+                        private to your account.
+                      </span>
                       <button
                         className="button"
-                        disabled={busy || cooldown > 0}
-                        onClick={resend}
+                        disabled={busy || !dirty || !profileReady}
                       >
-                        <Mail size={15} />
-                        {cooldown
-                          ? `Resend in ${cooldown}s`
-                          : "Resend verification email"}
-                      </button>
-                      <button
-                        className="outline-button"
-                        disabled={busy}
-                        onClick={refreshVerification}
-                      >
-                        I’ve verified my email <Check size={15} />
+                        <Save size={16} />
+                        {busy ? "Saving…" : "Save changes"}
                       </button>
                     </div>
-                  </div>
-                </section>
+                  </form>
+                  <section className="account-card account-security-card">
+                    <div className="account-icon">
+                      <ShieldCheck size={23} />
+                    </div>
+                    <div>
+                      <h2>Account security</h2>
+                      <p>
+                        Your password is securely managed by Firebase. To change
+                        it, request a password-reset email.
+                      </p>
+                    </div>
+                    <button
+                      className="outline-button"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (!auth || !user.email) return;
+                        setBusy(true);
+                        setError("");
+                        setStatus("");
+                        try {
+                          await sendPasswordResetEmail(auth, user.email, {
+                            url: new URL(
+                              "/account",
+                              window.location.origin,
+                            ).toString(),
+                          });
+                          setStatus(
+                            "Password-reset request accepted. Check Inbox and Spam for the link.",
+                          );
+                        } catch (error) {
+                          setError(loginError(error));
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      <Mail size={15} /> Send reset email
+                    </button>
+                  </section>
+                  <section className="account-order-info">
+                    <ShoppingBag size={19} />
+                    <p>
+                      Orders and payments are confirmed personally on WhatsApp.
+                      A saved address does not place an order or confirm
+                      delivery.
+                    </p>
+                  </section>
+                </>
               )}
-              <form
-                className="account-card"
-                id="personal-details"
-                onSubmit={saveProfile}
-              >
-                <div className="account-card-title">
-                  <div>
-                    <h2>Personal details</h2>
-                    <p>A little about you, so we can help you better.</p>
-                  </div>
-                  <UserRound size={21} />
-                </div>
-                {profileError && (
-                  <div className="account-notice error" role="alert">
-                    {profileError}
-                  </div>
-                )}
-                <div className="account-form-grid">
-                  <label>
-                    Full name
-                    <input
-                      name="displayName"
-                      autoComplete="name"
-                      required
-                      maxLength={80}
-                      value={form.displayName}
-                      onChange={(e) => edit("displayName", e.target.value)}
-                      placeholder="Your full name"
-                    />
-                  </label>
-                  <label>
-                    Phone number
-                    <input
-                      name="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      maxLength={20}
-                      value={form.phone}
-                      onChange={(e) => edit("phone", e.target.value)}
-                      placeholder="e.g. +91 98765 43210"
-                    />
-                  </label>
-                </div>
-                <label>
-                  Email address
-                  <div className="account-email-field">
-                    <Mail size={16} />
-                    <input
-                      value={user.email || ""}
-                      readOnly
-                      type="email"
-                      aria-label="Account email"
-                    />
-                    <LockKeyhole size={14} />
-                  </div>
-                  <small>
-                    Your email is used for secure sign-in and verification.
-                  </small>
-                </label>
-                <div className="account-form-divider" />
-                <div className="account-card-title delivery">
-                  <div>
-                    <h2>Delivery details</h2>
-                    <p>Save an address for your next little delivery.</p>
-                  </div>
-                  <MapPin size={21} />
-                </div>
-                <label>
-                  Delivery address
-                  <textarea
-                    name="address"
-                    autoComplete="street-address"
-                    maxLength={1000}
-                    value={form.address}
-                    onChange={(e) => edit("address", e.target.value)}
-                    placeholder="House / flat number, street, area and landmark"
-                    rows={3}
-                  />
-                </label>
-                <div className="account-form-grid">
-                  <label>
-                    City
-                    <input
-                      name="city"
-                      autoComplete="address-level2"
-                      maxLength={100}
-                      value={form.city}
-                      onChange={(e) => edit("city", e.target.value)}
-                      placeholder="Your city"
-                    />
-                  </label>
-                  <label>
-                    PIN code
-                    <input
-                      name="postalCode"
-                      autoComplete="postal-code"
-                      inputMode="numeric"
-                      maxLength={6}
-                      pattern="[0-9]{6}"
-                      value={form.postalCode}
-                      onChange={(e) => edit("postalCode", e.target.value)}
-                      placeholder="6-digit PIN code"
-                    />
-                  </label>
-                </div>
-                <div className="account-save-row">
-                  <span>
-                    <LockKeyhole size={13} /> Your delivery details are private
-                    to your account.
-                  </span>
-                  <button
-                    className="button"
-                    disabled={busy || !dirty || !profileReady}
-                  >
-                    <Save size={16} />
-                    {busy ? "Saving…" : "Save changes"}
-                  </button>
-                </div>
-              </form>
-              <section className="account-card account-security-card">
-                <div className="account-icon">
-                  <ShieldCheck size={23} />
-                </div>
-                <div>
-                  <h2>Account security</h2>
-                  <p>
-                    Your password is securely managed by Firebase. To change it,
-                    request a password-reset email.
-                  </p>
-                </div>
-                <button
-                  className="outline-button"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (!auth || !user.email) return;
-                    setBusy(true);
-                    setError("");
-                    setStatus("");
-                    try {
-                      await sendPasswordResetEmail(auth, user.email, {
-                        url: new URL(
-                          "/account",
-                          window.location.origin,
-                        ).toString(),
-                      });
-                      setStatus(
-                        "Password-reset request accepted. Check Inbox and Spam for the link.",
-                      );
-                    } catch (error) {
-                      setError(loginError(error));
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  <Mail size={15} /> Send reset email
-                </button>
-              </section>
-              <section className="account-order-info">
-                <ShoppingBag size={19} />
-                <p>
-                  Orders and payments are confirmed personally on WhatsApp. A
-                  saved address does not place an order or confirm delivery.
-                </p>
-              </section>
             </div>
           </div>
         </main>
