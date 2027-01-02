@@ -11,7 +11,7 @@ Testing combined the production Firebase backend, the Vercel admin portal, the u
 | Build and automated tests | Production TypeScript/Vite build succeeds; 27 tests pass across registration recovery, verification feedback, order formatting, stock transitions/cancellation, Gujju Bro catalog filtering/English replies/age boundaries, profile validation and site validation. |
 | Sign-in and access | Synthetic customer and verified admin logins work. Administrator actions require the admin claim. Both sessions sign out successfully. |
 | Profiles | Name, phone, address, city and PIN save successfully and appear in checkout. An early-loading edit race was found; fields now remain disabled until saved details load. |
-| My Orders | Only the signed-in customer's orders appear, newest first. Pending, Confirmed, Processing and Delivered states are displayed. Admin changes arrive live, and status persists after reload. Pagination is implemented in increments of 20; a history with more than 20 orders was not exercised. |
+| My Orders | Only the signed-in customer's orders appear, newest first. Pending, Confirmed, Processing and Delivered states are displayed. Admin changes arrive live, and status persists after reload. Pagination was exercised with 21 customer orders: the first 20 load initially and Load older orders reveals the remaining order. |
 | Order privacy | Owner-filtered history queries succeed. Unfiltered customer queries, other-owner queries and other-owner document reads are rejected. Anonymous reads are rejected. |
 | Wishlist | Storefront hearts, profile cards, removal, account count, persistence after reload and product-dialog links work. Signed-in entries are stored privately in Firestore. Guests use browser storage; existing browser favourites can be imported explicitly. |
 | Wishlist privacy | Owner writes/reads succeed. Another account, including an administrator, cannot read the customer's private wishlist. Cross-owner writes, duplicates and unexpected top-level fields are rejected. |
@@ -23,7 +23,7 @@ Testing combined the production Firebase backend, the Vercel admin portal, the u
 | Layout | Desktop account screens and 375px mobile order cards/wishlist show no horizontal overflow. Mobile admin navigation opens and switches sections. This is a spot check, not an exhaustive device/browser matrix. |
 | Contact and policies | Phone, contact email, map address and WhatsApp links point to the configured business details. Delivery/returns modal opens. Its accessible dialog name was corrected. |
 | Gujju Bro | Catalog-based shopping chat supports budget/age/type filters, product links, account help, published policies and WhatsApp handoff. No external AI service is used, and sample/out-of-stock products are labelled honestly. |
-| Gujju Bro budget/age recheck | Seven live-catalog cases passed: learning toys under ₹1000 at age 3 → Wonder Blocks Set ₹899; the same at age 2 → no match; wooden toys under ₹700 at age 2 → Little Rainbow Stacker ₹649; at age 4 → no match; soft toys under ₹700 at age 2 → Cuddle Bunny ₹599; under ₹500 → no soft-toy match; general budget ₹500 → Baby’s First Friend ₹499. These are SAMPLE/out-of-stock listings. Greeting remains Hinglish; conversation is English. |
+| Gujju Bro budget/age recheck | Seven live-catalog cases passed: learning toys under ₹1000 at age 3 → Wonder Blocks Set ₹899; the same at age 2 → no match; wooden toys under ₹700 at age 2 → Little Rainbow Stacker ₹649; at age 4 → no match; soft toys under ₹700 at age 2 → Cuddle Bunny ₹599; under ₹500 → no soft-toy match; general budget ₹500 → Baby’s First Friend ₹499. These catalog checks include SAMPLE listings. Greeting remains Hinglish; conversation is English. |
 
 ## Cancellation release checks
 
@@ -31,7 +31,7 @@ Customer/admin cancellation was tested against the production rules, including p
 
 ## Current limits and launch work
 
-- The real catalog still consists of six SAMPLE listings with zero stock. Add actual products, photos, descriptions and quantities before accepting real orders.
+- The catalog includes SAMPLE listings; stock may be changed by the shop administrator. Add actual products, photos, descriptions and quantities before accepting real orders.
 - Payment remains coordinated on WhatsApp. A saved request or fulfilment status is not proof of payment, and the website does not receive WhatsApp send/payment callbacks.
 - Pending requests do not reserve stock. Requests that were saved but never sent on WhatsApp can remain pending; admins should match the order ID to a conversation before confirming.
 - Delivery/returns text currently asks customers to discuss terms on WhatsApp. Set the shop's actual service areas, charges, delivery estimates and return terms.

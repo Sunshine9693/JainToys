@@ -106,7 +106,7 @@ export default function AccountPage() {
   const wishlist = useWishlist(user);
   const requestedView = new URLSearchParams(window.location.search).get("view");
   const view =
-    requestedView === "orders" || requestedView === "wishlist"
+    !session.admin && (requestedView === "orders" || requestedView === "wishlist")
       ? requestedView
       : "profile";
   useEffect(() => {
@@ -499,23 +499,27 @@ export default function AccountPage() {
                 >
                   <UserRound size={17} /> My profile <ArrowRight size={14} />
                 </a>
-                <a
-                  className={view === "orders" ? "active" : ""}
-                  href="/account?view=orders"
-                >
-                  <Package size={17} /> My orders <ArrowRight size={14} />
-                </a>
-                <a href="/?bag=1">
-                  <ShoppingBag size={17} /> My shopping bag{" "}
-                  <span>{localCount("jaintoys-cart")}</span>
-                </a>
-                <a
-                  className={view === "wishlist" ? "active" : ""}
-                  href="/account?view=wishlist"
-                >
-                  <Heart size={17} /> My wishlist{" "}
-                  <span>{wishlist.ready ? wishlist.ids.length : "…"}</span>
-                </a>
+                {!session.admin && (
+                  <>
+                    <a
+                      className={view === "orders" ? "active" : ""}
+                      href="/account?view=orders"
+                    >
+                      <Package size={17} /> My orders <ArrowRight size={14} />
+                    </a>
+                    <a href="/?bag=1">
+                      <ShoppingBag size={17} /> My shopping bag{" "}
+                      <span>{localCount("jaintoys-cart")}</span>
+                    </a>
+                    <a
+                      className={view === "wishlist" ? "active" : ""}
+                      href="/account?view=wishlist"
+                    >
+                      <Heart size={17} /> My wishlist{" "}
+                      <span>{wishlist.ready ? wishlist.ids.length : "…"}</span>
+                    </a>
+                  </>
+                )}
                 {session.admin && (
                   <a href="/admin">
                     <LayoutDashboard size={17} /> Store dashboard{" "}

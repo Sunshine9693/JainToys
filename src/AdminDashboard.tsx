@@ -324,7 +324,7 @@ export default function AdminDashboard() {
     try {
       if (!editing.name.trim()) throw new Error("Enter a product name.");
       if (!validImageSource(editing.image))
-        throw new Error("Upload an image or enter a valid HTTPS image URL.");
+        throw new Error("Choose a product image from your phone, computer or image library.");
       if (editing.originalPrice < editing.price)
         throw new Error("Original price cannot be less than selling price.");
       if (!site.categories.some((c) => c.name === editing.category))

@@ -106,15 +106,7 @@ export function ImagePicker({
   const input = useRef<HTMLInputElement>(null);
   return (
     <div className="image-picker">
-      <label>
-        {label}
-        <input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="https://… or upload an image"
-          maxLength={2048}
-        />
-      </label>
+      <div className="image-picker-label">{label}</div>
       <div className="image-picker-row">
         {value ? (
           <ManagedImage src={value} alt={`${label} preview`} />
@@ -131,7 +123,7 @@ export function ImagePicker({
             onClick={() => input.current?.click()}
           >
             <Upload size={15} />
-            {busy ? "Uploading…" : "Upload image"}
+            {busy ? "Uploading…" : "Choose from phone / computer"}
           </button>
           {library.length > 0 && (
             <button
@@ -159,6 +151,7 @@ export function ImagePicker({
       </div>
       <input
         ref={input}
+        aria-label={`Upload ${label}`}
         type="file"
         accept="image/jpeg,image/png,image/webp"
         hidden

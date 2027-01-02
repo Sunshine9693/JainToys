@@ -2122,3 +2122,9 @@ body {
 .order-delivery-address {
   white-space: pre-line;
 }
+
+.product-cart-button { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:42px; margin-top:13px; border:1px solid #d8dfd0; border-radius:6px; background:#edf1e6; color:#2e4940; font-size:12px; font-weight:600; }
+.product-cart-button:disabled { opacity:.55; cursor:not-allowed; }
+.story-founded { font-weight:600; color:#2e4940; }
+.detail-copy > .outline-button { margin-top:10px; }
+.image-picker-label { font-size:12px; font-weight:600; margin-bottom:10px; }

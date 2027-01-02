@@ -1,0 +1,26 @@
+# JainToyss functional audit and requested refinements
+
+## Verified
+
+- Production build passes; all 27 automated tests pass.
+- Live customer sign-in, incorrect-password feedback, private profile save/reload, PIN validation and account wishlist updates.
+- Live order history pagination with 21 orders; admin status changes appear in the customer portal.
+- Cart quantity limit and calculated totals; WhatsApp draft includes the saved customer name, phone, address, city, PIN and order ID. No message or payment was sent.
+- Admin confirmation, processing and cancellation; customer confirmed-order cancellation; restoration of exactly the deducted quantities.
+- Production security/transaction checks: cross-account access, anonymous access, forged pricing/status/stock, concurrent confirmations/cancellations, insufficient stock and ten-product orders.
+- Admin temporary-product edits, price validation and homepage draft/discard. Editor sections load without publishing test content.
+- Responsive browser check at 375 x 812 and 375 x 430: chat header, close control and input stay inside the viewport; no horizontal page overflow. The short viewport approximates reduced keyboard space; it is not a physical iOS/Android keyboard test.
+- Product detail Add to cart and wishlist save/remove work with a temporary stocked product; chatbot Add to bag updates the cart.
+- Chat hides while cart/product/account dialogs are open and returns after closing them.
+
+## Changes in this release
+
+- Admin account menus omit personal orders, shopping bag and wishlist links, while retaining Store dashboard. Customer navigation remains available.
+- Image pickers use device upload and the existing image library; the editable URL field is removed. Existing images remain supported.
+- Product cards have a visible Add to cart button; product details include an explicit wishlist button.
+- About mentions that the Patna shop was established in 1996.
+- Mobile chat follows the visual viewport, including resize/scroll updates; opening it avoids automatic keyboard focus. Chat scrolling stays within the message list.
+
+## Limits
+
+Real inbox delivery was not repeated in this audit. No real payment, courier booking, load test or exhaustive cross-browser/device test was performed. WhatsApp payments and delivery arrangements remain manual. SAMPLE products should be replaced with real product details before selling them. Firebase vendor bundle still produces a non-blocking size warning. The larger future-feature roadmap remains paused.

@@ -1,6 +1,6 @@
 .gujju-widget {
   position: relative;
-  z-index: 65;
+  z-index: 35;
   font-family: "DM Sans", sans-serif;
   color: #2e493c;
 }
@@ -17,7 +17,7 @@
   padding: 13px 18px;
   border-radius: 40px;
   box-shadow: 0 7px 28px #1d332b30;
-  z-index: 65;
+  z-index: 35;
 }
 .gujju-launcher span {
   font-size: 13px;
@@ -44,7 +44,7 @@
   border-radius: 18px;
   box-shadow: 0 15px 65px #1b302933;
   overflow: hidden;
-  z-index: 66;
+  z-index: 36;
 }
 .gujju-header {
   display: flex;
@@ -304,4 +304,13 @@
     width: 51px;
     height: 61px;
   }
+}
+
+@media (max-width: 600px) {
+  .gujju-widget.is-open .gujju-launcher { display:none; }
+  .gujju-panel { top:calc(var(--chat-top, 0px) + 8px); bottom:auto; left:8px; right:auto; width:calc(var(--chat-width, 100vw) - 16px); max-width:calc(100vw - 16px); height:calc(var(--chat-height, 100dvh) - 16px); border-radius:14px; }
+  .gujju-input { padding-bottom:max(8px, env(safe-area-inset-bottom)); }
+  .gujju-header button { min-width:40px; min-height:40px; }
+  .gujju-suggestions button { min-height:36px; }
+  .gujju-disclaimer { padding-bottom:8px; }
 }

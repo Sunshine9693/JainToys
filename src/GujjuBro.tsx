@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { Bot, Heart, RotateCcw, Send, ShoppingBag, X } from "lucide-react";
 import type { User } from "firebase/auth";
@@ -31,11 +31,13 @@ export default function GujjuBro({
   products: provided,
   loading = false,
   onAdd,
+  hidden = false,
 }: {
   user?: User | null;
   products?: Product[];
   loading?: boolean;
   onAdd?: (product: Product) => boolean;
+  hidden?: boolean;
 }) {
   const { site } = useSiteSettings();
   const [open, setOpen] = useState(false);
@@ -47,6 +49,8 @@ export default function GujjuBro({
   const [filters, setFilters] = useState(emptyShoppingFilters);
   const sequence = useRef(1);
   const end = useRef<HTMLDivElement>(null);
+  const conversation = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState({top: 0, height: window.innerHeight, width: window.innerWidth});
   const entry = useRef<HTMLInputElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const products = provided ?? catalog;
@@ -71,11 +75,28 @@ export default function GujjuBro({
     );
   }, [provided, open]);
   useEffect(() => {
-    if (open) {
-      entry.current?.focus();
-      end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
-  }, [open, messages]);
+    if (!open || hidden) return;
+    const visual = window.visualViewport;
+    const resize = () => setViewport({top: visual?.offsetTop ?? 0, height: visual?.height ?? window.innerHeight, width: visual?.width ?? window.innerWidth});
+    resize();
+    visual?.addEventListener("resize", resize);
+    visual?.addEventListener("scroll", resize);
+    window.addEventListener("resize", resize);
+    // Opening the assistant must not summon the phone keyboard.
+    if (window.matchMedia("(min-width: 601px)").matches) entry.current?.focus({preventScroll: true});
+    const mobile = window.matchMedia("(max-width: 600px)").matches;
+    const previousOverflow = document.body.style.overflow;
+    if (mobile) document.body.style.overflow = "hidden";
+    return () => {
+      visual?.removeEventListener("resize", resize);
+      visual?.removeEventListener("scroll", resize);
+      window.removeEventListener("resize", resize);
+      if (mobile) document.body.style.overflow = previousOverflow;
+    };
+  }, [open, hidden]);
+  useEffect(() => {
+    if (open && !hidden && conversation.current) conversation.current.scrollTop = conversation.current.scrollHeight;
+  }, [open, messages, hidden, viewport.height]);
   function send(value: string) {
     const text = value.trim().slice(0, 500);
     if (!text) return;
@@ -102,7 +123,7 @@ export default function GujjuBro({
   }
   function close() {
     setOpen(false);
-    launcher.current?.focus();
+    launcher.current?.focus({preventScroll: true});
   }
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -114,8 +135,9 @@ export default function GujjuBro({
       currency: "INR",
       maximumFractionDigits: 0,
     }).format(value);
+  if (hidden) return null;
   return (
-    <div className="gujju-widget">
+    <div className={`gujju-widget ${open ? "is-open" : ""}`} style={{"--chat-top": `${viewport.top}px`, "--chat-height": `${viewport.height}px`, "--chat-width": `${viewport.width}px`} as CSSProperties}>
       <button
         ref={launcher}
         className="gujju-launcher"
@@ -162,6 +184,7 @@ export default function GujjuBro({
             </button>
           </header>
           <div
+            ref={conversation}
             className="gujju-messages"
             role="log"
             aria-label="Shopping conversation"

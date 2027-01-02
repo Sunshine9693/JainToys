@@ -775,7 +775,8 @@ export default function App() {
                   )}
                   <button
                     className={`favourite ${saved.includes(p.id) ? "is-saved" : ""}`}
-                    aria-label={`${saved.includes(p.id) ? "Remove" : "Save"} ${p.name}`}
+                    aria-label={`${saved.includes(p.id) ? "Remove" : "Save"} ${p.name} ${saved.includes(p.id) ? "from" : "to"} wishlist`}
+                    aria-pressed={saved.includes(p.id)}
                     disabled={!savedWishlist.ready || savedWishlist.busy}
                     onClick={() => toggleSaved(p.id)}
                   >
@@ -785,14 +786,6 @@ export default function App() {
                     />
                   </button>
                   <span className="age-label">{p.age}</span>
-                  <button
-                    className="quick-add"
-                    aria-label={`Add ${p.name} to bag`}
-                    onClick={() => add(p)}
-                    disabled={p.stock === 0}
-                  >
-                    {p.stock === 0 ? "Sold out" : <Plus size={20} />}
-                  </button>
                 </div>
                 <div className="product-meta">
                   <small>{p.category}</small>
@@ -812,6 +805,9 @@ export default function App() {
                     <del>{money(p.originalPrice)}</del>
                   )}
                 </div>
+                <button className="product-cart-button" aria-label={`Add ${p.name} to cart`} onClick={() => add(p)} disabled={p.stock === 0}>
+                  <ShoppingBag size={15} /> {p.stock === 0 ? "Sold out" : "Add to cart"}
+                </button>
               </article>
             ))}
           </div>
@@ -885,6 +881,7 @@ export default function App() {
             <div className="story-copy">
               <div className="eyebrow">{site.storyEyebrow}</div>
               <h2 className="pre-line">{site.storyTitle}</h2>
+              <p className="story-founded">Established in 1996 in Patna, bringing happiness to generations of little ones.</p>
               <p>{site.storyBody}</p>
               <p>{site.storyBodySecond}</p>
               <a
@@ -1081,7 +1078,11 @@ export default function App() {
                     onClick={() => add(selected)}
                   >
                     <ShoppingBag size={18} />
-                    Add to bag
+                    Add to cart
+                  </button>
+                  <button className="outline-button" disabled={!savedWishlist.ready || savedWishlist.busy} aria-pressed={saved.includes(selected.id)} onClick={() => toggleSaved(selected.id)}>
+                    <Heart size={17} fill={saved.includes(selected.id) ? "currentColor" : "none"} />
+                    {saved.includes(selected.id) ? "Saved to wishlist" : "Add to wishlist"}
                   </button>
                   <p className="fine-print">
                     Final delivery charges and payment details will be confirmed
@@ -1275,25 +1276,29 @@ export default function App() {
                       <ShieldCheck size={18} /> Email verified — ready for a
                       little joy!
                     </div>
-                    <button
-                      className="button full"
-                      onClick={() => open("cart")}
-                    >
-                      My shopping bag <ShoppingBag size={18} />
-                    </button>
-                    <button
-                      className="outline-button full"
-                      onClick={() => {
-                        setPanel(null);
-                        setWishlist(true);
-                        setCategory("All toys");
-                        document
-                          .getElementById("shop")
-                          ?.scrollIntoView({ behavior: "smooth" });
-                      }}
-                    >
-                      My saved favourites <Heart size={17} />
-                    </button>
+                    {!admin && (
+                      <>
+                        <button
+                          className="button full"
+                          onClick={() => open("cart")}
+                        >
+                          My shopping bag <ShoppingBag size={18} />
+                        </button>
+                        <button
+                          className="outline-button full"
+                          onClick={() => {
+                            setPanel(null);
+                            setWishlist(true);
+                            setCategory("All toys");
+                            document
+                              .getElementById("shop")
+                              ?.scrollIntoView({ behavior: "smooth" });
+                          }}
+                        >
+                          My saved favourites <Heart size={17} />
+                        </button>
+                      </>
+                    )}
                   </>
                 )}
                 <a className="button full" href="/account">
@@ -1304,7 +1309,7 @@ export default function App() {
                     className="outline-button full"
                     onClick={() => open("admin")}
                   >
-                    <LayoutDashboard size={17} /> Manage products
+                    <LayoutDashboard size={17} /> Store dashboard
                   </button>
                 )}
                 <button
@@ -1500,7 +1505,13 @@ export default function App() {
           </section>
         </div>
       )}
-      <GujjuBro user={user} products={products} loading={loading} onAdd={add} />
+      <GujjuBro
+        user={user}
+        products={products}
+        loading={loading}
+        onAdd={add}
+        hidden={!!panel || !!selected}
+      />
     </>
   );
 }
