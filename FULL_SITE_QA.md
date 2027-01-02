@@ -16,7 +16,7 @@
 ## Changes in this release
 
 - Admin account menus omit personal orders, shopping bag and wishlist links, while retaining Store dashboard. Customer navigation remains available.
-- Image pickers use device upload and the existing image library; the editable URL field is removed. Existing images remain supported.
+- Image pickers use device upload and the existing image library; the editable URL field is removed. A real file upload on Firebase Hosting produced an optimized WebP preview. Existing images remain supported.
 - Product cards have a visible Add to cart button; product details include an explicit wishlist button.
 - About mentions that the Patna shop was established in 1996.
 - Mobile chat follows the visual viewport, including resize/scroll updates; opening it avoids automatic keyboard focus. Chat scrolling stays within the message list.
@@ -24,3 +24,9 @@
 ## Limits
 
 Real inbox delivery was not repeated in this audit. No real payment, courier booking, load test or exhaustive cross-browser/device test was performed. WhatsApp payments and delivery arrangements remain manual. SAMPLE products should be replaced with real product details before selling them. Firebase vendor bundle still produces a non-blocking size warning. The larger future-feature roadmap remains paused.
+
+## Release state
+
+Firebase Hosting deployed successfully and the live mobile page was rechecked. Admin account navigation shows My profile and Store dashboard, with no personal shopping links. Temporary products, orders, cancellation receipts, account wishlists, profiles, authentication accounts and the unused upload were removed; existing catalog/media were preserved.
+
+Local commit: 2a027e2 (implementation). GitHub pushes and Vercel access hit connection timeouts during release; the Vercel rollout is not verified. Firebase live URL: https://jaintoys-sunshine9693.web.app/.
